@@ -81,6 +81,15 @@ public class GLRenderer implements Renderer {
 
     protected boolean smooth = false;
 
+    // Caches so steady-state frames avoid redundant GL calls on weak GPUs:
+    // last uploaded crop-rect size, and alt-path texture storage size/format
+    // (lets us glTexSubImage2D instead of reallocating with glTexImage2D).
+    protected int lastCropW = -1;
+    protected int lastCropH = -1;
+    protected int altTexW = -1;
+    protected int altTexH = -1;
+    protected boolean altTexRGB = false;
+
     protected Bitmap blendBmp = null;
 
     protected MAME4droid mm = null;
@@ -244,6 +253,11 @@ public class GLRenderer implements Renderer {
                 if (error != GL10.GL_NO_ERROR) {
                     Log.e("GLRender", "createEmuTexture GLError: " + error);
                 }
+                // Texture storage was just (re)allocated: invalidate frame caches.
+                altTexW = -1;
+                altTexH = -1;
+                lastCropW = -1;
+                lastCropH = -1;
                 emuTextureInit = true;
             }
 
@@ -373,11 +387,19 @@ public class GLRenderer implements Renderer {
         if (!isAltPath) {
             gl.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, width, height,
                     isRGB ? GL10.GL_RGBA : GL10.GL_RGB, isRGB ? GL10.GL_UNSIGNED_BYTE : GL10.GL_UNSIGNED_SHORT_5_6_5, byteBuffer);
+        } else if (width == altTexW && height == altTexH && isRGB == altTexRGB) {
+            // Storage already allocated at this size/format: update in
+            // place instead of reallocating the texture every frame.
+            gl.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, width, height,
+                    isRGB ? GL10.GL_RGBA : GL10.GL_RGB, isRGB ? GL10.GL_UNSIGNED_BYTE : GL10.GL_UNSIGNED_SHORT_5_6_5, byteBuffer);
         } else {
 
             gl.glTexImage2D(GL10.GL_TEXTURE_2D, 0, isRGB ? GL10.GL_RGBA : GL10.GL_RGB,
                     width, height, 0, isRGB ? GL10.GL_RGBA : GL10.GL_RGB,
                     isRGB ? GL10.GL_UNSIGNED_BYTE : GL10.GL_UNSIGNED_SHORT_5_6_5, byteBuffer);
+            altTexW = width;
+            altTexH = height;
+            altTexRGB = isRGB;
         }
 
         mCrop[0] = 0; // u
@@ -385,7 +407,11 @@ public class GLRenderer implements Renderer {
         mCrop[2] = width; // w
         mCrop[3] = -height; // h
 
-        ((GL11) gl).glTexParameteriv(GL10.GL_TEXTURE_2D, GL11Ext.GL_TEXTURE_CROP_RECT_OES, mCrop, 0);
+        if (width != lastCropW || height != lastCropH) {
+            ((GL11) gl).glTexParameteriv(GL10.GL_TEXTURE_2D, GL11Ext.GL_TEXTURE_CROP_RECT_OES, mCrop, 0);
+            lastCropW = width;
+            lastCropH = height;
+        }
 
         ((GL11Ext) gl).glDrawTexiOES(0, 0, 0, Emulator.getWindow_width(), Emulator.getWindow_height());
 

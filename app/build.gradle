@@ -19,6 +19,20 @@ android {
         }
     }
 
+    flavorDimensions 'abi'
+
+    productFlavors {
+        // rk322x TV boxes are 32-bit only: small APK without the arm64 .so.
+        tv {
+            dimension 'abi'
+            ndk { abiFilters 'armeabi-v7a' }
+        }
+        universal {
+            dimension 'abi'
+            ndk { abiFilters 'armeabi-v7a', 'arm64-v8a' }
+        }
+    }
+
     bundle {
         language {
             // This property is set to true by default.

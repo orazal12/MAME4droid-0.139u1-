@@ -58,7 +58,7 @@ import com.seleuco.mame4droid.MAME4droid;
 import java.io.File;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Hashtable;
+import java.util.HashMap;
 import java.util.List;
 
 public class SAFHelper {
@@ -66,7 +66,7 @@ public class SAFHelper {
     protected MAME4droid mm = null;
 
     Uri uri = null;
-    protected Hashtable<String, String> fileIDs = null;
+    protected HashMap<String, String> fileIDs = null;
     protected ArrayList<String> fileNames = null;
     int idxCurName = 0;
 
@@ -189,7 +189,7 @@ public class SAFHelper {
 
         if (fileIDs != null && fileNames != null && fileNames.size() != 0 && !reload) return true;
 
-        fileIDs = new Hashtable<String, String>();
+        fileIDs = new HashMap<String, String>();
         fileNames = new ArrayList<String>();
 
         if (uri == null) {

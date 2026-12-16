@@ -276,6 +276,24 @@ public class MainHelper {
     }
 
     public void copyFiles() {
+        // First-run extraction is I/O: keep it off the calling thread.
+        // The marker file is still written last, so an interrupted run retries.
+        new Thread(new Runnable() {
+            public void run() {
+                final String msg = copyFilesBlocking();
+                if (msg != null) {
+                    mm.runOnUiThread(new Runnable() {
+                        public void run() {
+                            mm.getDialogHelper().setInfoMsg(msg);
+                            mm.showDialog(DialogHelper.DIALOG_INFO);
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private String copyFilesBlocking() {
 
         try {
 
@@ -284,7 +302,7 @@ public class MainHelper {
             File fm = new File(roms_dir + File.separator + "saves/"
                     + "dont-delete-" + getVersion() + ".bin");
             if (fm.exists())
-                return;
+                return null;
 
 
             // Create a ZipInputStream to read the zip file
@@ -356,12 +374,11 @@ while((ZipEntry ze = zis.getNextEntry()) != null) {
                             + "' directory!\n\nMAME2118 uses only 0.139 MAME romset.";
             if (Build.VERSION.SDK_INT >= 29 && mm.getPrefsHelper().getSAF_Uri()!=null)
                 msg += "\n\nTIP: You can enable a setting to store save states under roms folder, so they will not be deleted when uninstalling MAME2118. Look at MAME2118 option in settings.";
-            mm.getDialogHelper()
-                    .setInfoMsg(msg);
-            mm.showDialog(DialogHelper.DIALOG_INFO);
+            return msg;
 
         } catch (Exception e) {
             e.printStackTrace();
+            return null;
         }
     }
 
