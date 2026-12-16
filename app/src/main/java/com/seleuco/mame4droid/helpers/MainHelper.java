@@ -261,11 +261,21 @@ public class MainHelper {
                 File f1 = new File(dir + File.separator + "cfg/");
                 File f2 = new File(dir + File.separator + "nvram/");
 
-                deleteRecursive(f1);
-                deleteRecursive(f2);
+                // Fast path: skip missing dirs entirely (deleteRecursive
+                // would throw, and the catch showed a failure toast).
+                boolean deleted = false;
+                if (f1.isDirectory()) {
+                    deleteRecursive(f1);
+                    deleted = true;
+                }
+                if (f2.isDirectory()) {
+                    deleteRecursive(f2);
+                    deleted = true;
+                }
 
-                Toast.makeText(mm, "Deleted MAME cfg and NVRAM files...",
-                        Toast.LENGTH_LONG).show();
+                if (deleted)
+                    Toast.makeText(mm, "Deleted MAME cfg and NVRAM files...",
+                            Toast.LENGTH_LONG).show();
             }
 
         } catch (Exception e) {

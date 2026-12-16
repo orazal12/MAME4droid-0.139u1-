@@ -89,6 +89,7 @@ public class GLRenderer implements Renderer {
     protected int altTexW = -1;
     protected int altTexH = -1;
     protected boolean altTexRGB = false;
+    protected ByteBuffer cachedTmpBuffer = null;
 
     protected Bitmap blendBmp = null;
 
@@ -239,9 +240,14 @@ public class GLRenderer implements Renderer {
             if (!emuTextureInit) {
                 gl.glBindTexture(GL10.GL_TEXTURE_2D, emuTextureId);
 
-                ByteBuffer tmp = ByteBuffer.allocate(getP2Size(gl, Emulator.getEmulatedWidth()) * getP2Size(gl, Emulator.getEmulatedHeight()) * (isRGB ? 4 : 2));
-                byte a[] = tmp.array();
-                Arrays.fill(a, (byte) 0);
+                int tmpSize = getP2Size(gl, Emulator.getEmulatedWidth()) * getP2Size(gl, Emulator.getEmulatedHeight()) * (isRGB ? 4 : 2);
+                ByteBuffer tmp = cachedTmpBuffer;
+                if (tmp == null || tmp.capacity() < tmpSize) {
+                    tmp = ByteBuffer.allocate(tmpSize);
+                    Arrays.fill(tmp.array(), (byte) 0);
+                    cachedTmpBuffer = tmp;
+                }
+                tmp.rewind();
 
                 gl.glTexImage2D(GL10.GL_TEXTURE_2D, 0, isRGB ? GL10.GL_RGBA : GL10.GL_RGB,
                         getP2Size(gl, Emulator.getEmulatedWidth()),
