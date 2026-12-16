@@ -47,6 +47,7 @@ package com.seleuco.mame4droid.helpers;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
 import android.provider.DocumentsContract;
@@ -226,7 +227,6 @@ public class SAFHelper {
                 final String displayName = c.getString(1);
                 final String mimeType = c.getString(2);
                 final boolean isDir = mimeType.equals(DocumentsContract.Document.MIME_TYPE_DIR);
-                final Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(_uri, documentId);
                 final String filepath = path + "/" + displayName;
                 //System.out.println(documentId+ " "+displayName+" "+" "+mimeType+" "+isDir+" "+documentUri);
                 if (!isDir) {
@@ -236,6 +236,7 @@ public class SAFHelper {
                         fileNames.add(displayName);
                 } else {
                     fileIDs.put(filepath + "/", documentId);
+                    final Uri documentUri = DocumentsContract.buildDocumentUriUsingTree(_uri, documentId);
                     //System.out.println(documentId+ " "+filepath+" "+" "+mimeType+" "+documentUri);
                     listUriFilesRecursive(documentUri, filepath, p + 1);
                 }
@@ -265,6 +266,8 @@ public class SAFHelper {
     }
 
     StorageVolume findVolume(String name) {
+        if (Build.VERSION.SDK_INT < 30)
+            return null;
         final StorageManager sm = (StorageManager) mm.getSystemService(Context.STORAGE_SERVICE);
         if (name.equalsIgnoreCase("primary"))
             return sm.getPrimaryStorageVolume();

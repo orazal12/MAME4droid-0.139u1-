@@ -66,6 +66,7 @@ public class EmulatorViewGLExt extends EmulatorViewGL implements android.view.Vi
 
         if (mm == null) {
             setOnSystemUiVisibilityChangeListener(null);
+            super.setMAME4droid(null);
             return;
         }
         super.setMAME4droid(mm);

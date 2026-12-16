@@ -210,7 +210,16 @@ public class DialogHelper {
                                                 new DialogInterface.OnClickListener() {
                                                     @Override
                                                     public void onClick(DialogInterface dialog, int which) {
-                                                        android.os.Process.killProcess(android.os.Process.myPid());
+                                                        DialogHelper.savedDialog = DIALOG_NONE;
+                                                        mm.removeDialog(DIALOG_ROMs_DIR_SDK29);
+                                                        if (mm.getMainHelper().isAndroidTV())
+                                                            mm.getMainHelper().setInstallationDirType(MainHelper.INSTALLATION_DIR_MEDIA_FOLDER);
+                                                        else
+                                                            mm.getMainHelper().setInstallationDirType(MainHelper.INSTALLATION_DIR_FILES_DIR);
+                                                        mm.getPrefsHelper().setROMsDIR("");
+                                                        mm.getPrefsHelper().setSAF_Uri(null);
+                                                        mm.getPrefsHelper().setIsNotMigrated(false);
+                                                        mm.runMAME4droid();
                                                     }
                                                 });
                                     }

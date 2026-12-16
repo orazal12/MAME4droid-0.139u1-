@@ -152,7 +152,7 @@ public class Emulator {
 
     private static MAME4droid mm = null;
 
-    private static boolean isEmulating = false;
+    private static volatile boolean isEmulating = false;
 
     public static boolean isEmulating() {
         return isEmulating;
@@ -165,9 +165,11 @@ public class Emulator {
     private static Bitmap emuBitmap = Bitmap.createBitmap(320, 240, Bitmap.Config.RGB_565);
     private static ByteBuffer screenBuff = null;
 
-    private static int[] screenBuffPx = new int[640 * 480 * 3];
+    private static int[] screenBuffPx = null;
 
     public static int[] getScreenBuffPx() {
+        if (screenBuffPx == null)
+            screenBuffPx = new int[640 * 480 * 3];
         return screenBuffPx;
     }
 
@@ -212,8 +214,7 @@ public class Emulator {
     private static boolean oldInMenu = false;
 
     public static boolean isInMAME() {
-        return Emulator.getValue(Emulator.IN_MAME) == 1;
-        //return inMAME;
+        return inMAME;
     }
 
     public static boolean isInMenu() {
@@ -438,36 +439,47 @@ public class Emulator {
                     //if(mm.getEmuView() instanceof EmulatorViewGL)
                     ((EmulatorViewGL) mm.getEmuView()).requestRender();
                 } else {
-                    //Log.d("Thread Video", "holder "+holder);
-                    if (holder == null)
+                    SurfaceHolder h = holder;
+                    if (h == null)
                         return;
 
-                    Canvas canvas = holder.lockCanvas();
-                    sScreenBuff.rewind();
-
-                    emuBitmap.copyPixelsFromBuffer(sScreenBuff);
-                    i++;
-                    Matrix oldMtx = canvas.getMatrix();
-                    canvas.concat(mtx);
-                    canvas.drawBitmap(emuBitmap, 0, 0, emuPaint);
-
-                    if (filterBitmap != null && Emulator.getValue(Emulator.IN_MAME) == 1) {
-                        canvas.setMatrix(oldMtx);
-                        canvas.drawRect(0, 0, Emulator.getWindow_width(), Emulator.getWindow_height(), filterPaint);
-                    }
-
-                    //canvas.drawBitmap(emuBitmap, null, frameRect, emuPaint);
-                    if (isDebug) {
-                        canvas.drawText("Normal fps:" + fps + " " + inMAME, 5, 40, debugPaint);
-                        if (System.currentTimeMillis() - millis >= 1000) {
-                            fps = i;
-                            i = 0;
-                            millis = System.currentTimeMillis();
+                    Canvas canvas = null;
+                    try {
+                        try {
+                            canvas = (Build.VERSION.SDK_INT >= 21) ? h.lockHardwareCanvas() : h.lockCanvas();
+                        } catch (Throwable lockEx) {
+                            canvas = h.lockCanvas();
                         }
-                    }
-                    //Log.d("Thread Video", "holder UNLOCK!"+holder);
+                        sScreenBuff.rewind();
 
-                    holder.unlockCanvasAndPost(canvas);
+                        emuBitmap.copyPixelsFromBuffer(sScreenBuff);
+                        i++;
+                        Matrix oldMtx = canvas.getMatrix();
+                        canvas.concat(mtx);
+                        canvas.drawBitmap(emuBitmap, 0, 0, emuPaint);
+
+                        if (filterBitmap != null && inMAME) {
+                            canvas.setMatrix(oldMtx);
+                            canvas.drawRect(0, 0, Emulator.getWindow_width(), Emulator.getWindow_height(), filterPaint);
+                        }
+
+                        //canvas.drawBitmap(emuBitmap, null, frameRect, emuPaint);
+                        if (isDebug) {
+                            canvas.drawText("Normal fps:" + fps + " " + inMAME, 5, 40, debugPaint);
+                            if (System.currentTimeMillis() - millis >= 1000) {
+                                fps = i;
+                                i = 0;
+                                millis = System.currentTimeMillis();
+                            }
+                        }
+                        //Log.d("Thread Video", "holder UNLOCK!"+holder);
+                    } catch (Throwable th) {
+                        Log.getStackTraceString(th);
+                        th.printStackTrace();
+                    } finally {
+                        if (canvas != null)
+                            h.unlockCanvasAndPost(canvas);
+                    }
                 }
                 //Log.d("Thread Video", "fin lock");
 
@@ -504,8 +516,6 @@ public class Emulator {
                 emuBitmap = Bitmap.createBitmap(newWidth, newHeight, Bitmap.Config.RGB_565);
             }
 
-            mm.getMainHelper().updateEmuValues();
-
             mm.runOnUiThread(new Runnable() {
                 public void run() {
 
@@ -520,6 +530,8 @@ public class Emulator {
             });
             //}
         }
+
+        mm.getMainHelper().updateEmuValues();
 
         if (videoRenderMode != PrefsHelper.PREF_RENDER_GL)
             try {
@@ -557,7 +569,10 @@ public class Emulator {
         int channelConfig = stereo ? AudioFormat.CHANNEL_CONFIGURATION_STEREO : AudioFormat.CHANNEL_CONFIGURATION_MONO;
         int audioFormat = AudioFormat.ENCODING_PCM_16BIT;
 
-        int bufferSize = AudioTrack.getMinBufferSize(sampleFreq, channelConfig, audioFormat);
+        int minBufferSize = AudioTrack.getMinBufferSize(sampleFreq, channelConfig, audioFormat);
+        if (minBufferSize <= 0)
+            minBufferSize = 11760;
+        int bufferSize = minBufferSize * 4;
 
         if (mm.getPrefsHelper().getSoundEngine() == PrefsHelper.PREF_SNDENG_AUDIOTRACK_HIGH)
             bufferSize += bufferSize / 4;
@@ -575,6 +590,8 @@ public class Emulator {
     }
 
     public static void endAudio() {
+        if (soundT != null)
+            soundT.setAudioTrack(null);
         if (audioTrack != null) {
             audioTrack.stop();
             audioTrack.release();
@@ -584,14 +601,15 @@ public class Emulator {
 
     public static void writeAudio(byte[] b, int sz) {
         //System.out.println("Envio "+sz+" "+audioTrack);
-        if (audioTrack != null) {
+        if (b == null || sz <= 0 || audioTrack == null)
+            return;
+        int n = Math.min(sz, b.length);
 
-            if (isThreadedSound && soundT != null) {
-                soundT.setAudioTrack(audioTrack);
-                soundT.writeSample(b, sz);
-            } else {
-                audioTrack.write(b, 0, sz);
-            }
+        if (isThreadedSound && soundT != null) {
+            soundT.setAudioTrack(audioTrack);
+            soundT.writeSample(b, n);
+        } else {
+            audioTrack.write(b, 0, n);
         }
     }
 
@@ -643,13 +661,13 @@ public class Emulator {
         //Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
 
         if (isEmulating) return;
+        isEmulating = true;
 
         Thread t = new Thread(new Runnable() {
 
             public void run() {
 
                 boolean extROM = false;
-                isEmulating = true;
                 init(libPath, resPath);
                 final String versionName = mm.getMainHelper().getVersion();
                 Emulator.setValueStr(Emulator.VERSION, versionName);

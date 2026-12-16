@@ -47,6 +47,8 @@ package com.seleuco.mame4droid;
 import java.io.File;
 import java.io.FilenameFilter;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -97,13 +99,16 @@ public class FileExplorer {
 
         // Checks whether path exists
         if (path.exists()) {
+            final Set<String> dirNames = new HashSet<String>();
             FilenameFilter filter = new FilenameFilter() {
                 @Override
                 public boolean accept(File dir, String filename) {
                     File sel = new File(dir, filename);
                     // Filters based on whether the file is hidden or not
-                    return (/* sel.isFile() || */sel.isDirectory())
-                            && !sel.isHidden();
+                    boolean isDir = sel.isDirectory() && !sel.isHidden();
+                    if (isDir)
+                        dirNames.add(filename);
+                    return isDir;
 
                 }
             };
@@ -113,6 +118,7 @@ public class FileExplorer {
 
             if (fList == null)
                 fList = new String[0];
+            final int filteredCount = fList.length;
 
             if (downFile != null) {
                 boolean f = false;
@@ -144,15 +150,13 @@ public class FileExplorer {
             for (int i = 0; i < fList.length; i++) {
                 fileList[i] = new Item(fList[i], R.drawable.file_icon);
 
-                // Convert into file path
-                File sel = new File(path, fList[i]);
-
-                // Set drawables
-                if (sel.isDirectory()) {
+                // Set drawables (directories recorded during the filter pass;
+                // stat only augmented entries such as downFile)
+                boolean isDir = (i < filteredCount)
+                        ? dirNames.contains(fList[i])
+                        : new File(path, fList[i]).isDirectory();
+                if (isDir) {
                     fileList[i].icon = R.drawable.directory_icon;
-                    Log.d("DIRECTORY", fileList[i].file);
-                } else {
-                    Log.d("FILE", fileList[i].file);
                 }
             }
 

@@ -137,7 +137,7 @@ public class GLRenderer implements Renderer {
         gl.glHint(GL10.GL_PERSPECTIVE_CORRECTION_HINT, GL10.GL_FASTEST);
 
         gl.glClearColor(0.5f, 0.5f, 0.5f, 1);
-        gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
+        gl.glClear(GL10.GL_COLOR_BUFFER_BIT);
 
         gl.glShadeModel(GL10.GL_FLAT);
         gl.glEnable(GL10.GL_TEXTURE_2D);
@@ -170,7 +170,7 @@ public class GLRenderer implements Renderer {
         gl.glFrontFace(GL10.GL_CCW);
 
         gl.glClearColor(0.5f, 0.5f, 0.5f, 1);
-        gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
+        gl.glClear(GL10.GL_COLOR_BUFFER_BIT);
 
         emuTextureInit = false;
         if (isAltPath)
@@ -240,13 +240,13 @@ public class GLRenderer implements Renderer {
                         0, isRGB ? GL10.GL_RGBA : GL10.GL_RGB,
                         isRGB ? GL10.GL_UNSIGNED_BYTE : GL10.GL_UNSIGNED_SHORT_5_6_5, tmp);
 
+                final int error = gl.glGetError();
+                if (error != GL10.GL_NO_ERROR) {
+                    Log.e("GLRender", "createEmuTexture GLError: " + error);
+                }
                 emuTextureInit = true;
             }
 
-            final int error = gl.glGetError();
-            if (error != GL10.GL_NO_ERROR) {
-                Log.e("GLRender", "createEmuTexture GLError: " + error);
-            }
         }
     }
 
@@ -280,6 +280,7 @@ public class GLRenderer implements Renderer {
                 gl.glBindTexture(GL10.GL_TEXTURE_2D, blendTextureId);
 
                 blendBmp = Emulator.getFilterBitmap();
+                if (blendBmp == null) return;
 
                 if (!isAltPath) {
                     int tw = BLEND_TEXTURE_SZ;
@@ -300,8 +301,8 @@ public class GLRenderer implements Renderer {
                     gl.glTexImage2D(GL10.GL_TEXTURE_2D, 0, GL10.GL_RGBA, tw, th,
                             0, GL10.GL_RGBA, GL10.GL_UNSIGNED_BYTE, byteBuffer);
 
-                    ax = (tw / blendBmp.getWidth()) * blendBmp.getWidth();
-                    ay = (th / blendBmp.getHeight()) * blendBmp.getHeight();
+                    ax = Math.max(1, tw / blendBmp.getWidth()) * blendBmp.getWidth();
+                    ay = Math.max(1, th / blendBmp.getHeight()) * blendBmp.getHeight();
 
                     mCrop[0] = 0; // u
                     mCrop[1] = ay; // v
@@ -318,12 +319,13 @@ public class GLRenderer implements Renderer {
                 }
 
                 ((GL11) gl).glTexParameteriv(GL10.GL_TEXTURE_2D, GL11Ext.GL_TEXTURE_CROP_RECT_OES, mCrop, 0);
+
+                final int error = gl.glGetError();
+                if (error != GL10.GL_NO_ERROR) {
+                    Log.e("GLRender loadTexture2", "Texture Load GLError: " + error);
+                }
             }
 
-            final int error = gl.glGetError();
-            if (error != GL10.GL_NO_ERROR) {
-                Log.e("GLRender loadTexture2", "Texture Load GLError: " + error);
-            }
         }
     }
 
@@ -333,7 +335,7 @@ public class GLRenderer implements Renderer {
         // Log.v("mm","onDrawFrame called "+shortBuffer); 
         gl.glClearColor(255, 255, 255, 1.0f);
         //gl.glClearColor(0, 0, 0, 1.0f);
-        gl.glClear(GL10.GL_COLOR_BUFFER_BIT | GL10.GL_DEPTH_BUFFER_BIT);
+        gl.glClear(GL10.GL_COLOR_BUFFER_BIT);
     	        
         /*while(target != -1){
         	if(System.nanoTime() > target)

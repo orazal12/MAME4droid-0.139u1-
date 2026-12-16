@@ -221,9 +221,7 @@ public class MAME4droid extends Activity {
     }
 
     public Boolean CheckPermissions(boolean force) {
-        if ((Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29) || force) {
-            if(Build.VERSION.SDK_INT >= 30)
-                return true;
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT < 29) {
             // Marshmallow+ hasta android 10 (resto por SAF)
             if (this.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
@@ -432,6 +430,10 @@ public class MAME4droid extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         Log.d("EMULATOR", "onDestroy " + this);
+
+        Emulator.setMAME4droid(null);
+        if (netPlay != null)
+            netPlay.cancelAll();
 
         View frame = this.findViewById(R.id.EmulatorFrame);
         if (frame != null)

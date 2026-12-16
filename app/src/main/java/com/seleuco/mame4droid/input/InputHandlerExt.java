@@ -509,6 +509,9 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
             return super.onKey(vw, keyCode, event);
         }
 
+        if (event.getKeyCode() < 0 || event.getKeyCode() >= MAX_KEYS || dev < 0 || dev >= MAX_DEVICES)
+            return super.onKey(vw, keyCode, event);
+
         int v = deviceMappings[event.getKeyCode()][dev];
 
         if (v != -1) {

@@ -49,10 +49,16 @@ import android.media.AudioTrack;
 public class SoundThread implements Runnable {
 
     protected Thread t = null;
-    protected AudioTrack audioTrack;
+    protected volatile AudioTrack audioTrack;
 
     byte[] buff;
     int buff_size;
+
+    private final byte[][] buffers = new byte[2][];
+    private final int[] sizes = new int[2];
+    private final boolean[] ready = new boolean[2];
+    private final boolean[] reading = new boolean[2];
+    private int writeIndex = 0;
 
     public void setAudioTrack(AudioTrack audioTrack) {
         this.audioTrack = audioTrack;
@@ -60,7 +66,10 @@ public class SoundThread implements Runnable {
 
     public SoundThread() {
         // Size: (44100/30fps) * bytesize * stereo * (2 buffers)
-        buff = new byte[1470 * 2 * 2 * 2];
+        int len = 1470 * 2 * 2 * 2;
+        buffers[0] = new byte[len];
+        buffers[1] = new byte[len];
+        buff = buffers[0];
         buff_size = 0;
         t = new Thread(this, "sound-Thread");
         t.start();
@@ -70,26 +79,72 @@ public class SoundThread implements Runnable {
     public void run() {
 
         while (true) {
+            byte[] data;
+            int sz;
+            int idx;
+            AudioTrack track;
+
             synchronized (this) {
-                try {
-                    wait();
-                } catch (InterruptedException e) {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
+                while (!ready[0] && !ready[1]) {
+                    try {
+                        wait();
+                    } catch (InterruptedException e) {
+                        // keep waiting for samples
+                    }
                 }
+                idx = ready[0] ? 0 : 1;
+                ready[idx] = false;
+                reading[idx] = true;
+                data = buffers[idx];
+                sz = sizes[idx];
+                track = audioTrack;
             }
 
-            if (audioTrack != null) {
-                audioTrack.write(buff, 0, buff_size);
+            if (track != null && sz > 0) {
+                track.write(data, 0, sz);
+            }
+
+            synchronized (this) {
+                reading[idx] = false;
             }
         }
     }
 
     synchronized public void writeSample(byte[] b, int size) {
 
-        System.arraycopy(b, 0, buff, 0, size);
-        buff_size = size;
-        this.notify();
+        if (b == null || size <= 0)
+            return;
+        int n = Math.min(size, buffers[0].length);
+
+        int idx = -1;
+        for (int k = 0; k < 2; k++) {
+            int cand = (writeIndex + k) % 2;
+            if (!ready[cand] && !reading[cand]) {
+                idx = cand;
+                break;
+            }
+        }
+        if (idx == -1) {
+            // Both slots busy: drop the queued (unread) chunk, never overwrite
+            // the buffer the consumer is currently writing out.
+            for (int k = 0; k < 2; k++) {
+                int cand = (writeIndex + k) % 2;
+                if (ready[cand] && !reading[cand]) {
+                    idx = cand;
+                    break;
+                }
+            }
+        }
+        if (idx == -1)
+            return;
+
+        System.arraycopy(b, 0, buffers[idx], 0, n);
+        sizes[idx] = n;
+        ready[idx] = true;
+        buff = buffers[idx];
+        buff_size = n;
+        writeIndex = (idx + 1) % 2;
+        notify();
     }
 
 }

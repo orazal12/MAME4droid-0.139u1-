@@ -98,6 +98,7 @@ public class EmulatorViewGL extends GLSurfaceView implements IEmuView {
         this.requestFocus();
         render = new GLRenderer();
         //setDebugFlags(DEBUG_CHECK_GL_ERROR | DEBUG_LOG_GL_CALLS);
+        setEGLConfigChooser(8, 8, 8, 0, 0, 0);
         setRenderer(render);
         setRenderMode(RENDERMODE_WHEN_DIRTY);
         //setRenderMode(RENDERMODE_CONTINUOUSLY);        

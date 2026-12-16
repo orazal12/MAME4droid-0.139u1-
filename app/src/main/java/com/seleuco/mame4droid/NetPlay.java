@@ -76,7 +76,7 @@ public class NetPlay {
 
     protected ProgressDialog progressDialog = null;
 
-    private boolean canceled = false;
+    private volatile boolean canceled = false;
 
     protected MAME4droid mm = null;
 
@@ -86,6 +86,14 @@ public class NetPlay {
 
     public NetPlay(MAME4droid mm) {
         this.mm = mm;
+    }
+
+    public void cancelAll() {
+        canceled = true;
+        if (progressDialog != null && progressDialog.isShowing())
+            progressDialog.dismiss();
+        if (netplayDlg != null && netplayDlg.isShowing())
+            netplayDlg.hide();
     }
 
     DialogInterface.OnCancelListener dialogCancelListener = new DialogInterface.OnCancelListener() {
@@ -370,7 +378,12 @@ public class NetPlay {
                 }
 
                 if (progressDialog != null && progressDialog.isShowing()) {
-                    progressDialog.dismiss();
+                    mm.runOnUiThread(new Runnable() {
+                        public void run() {
+                            if (progressDialog != null && progressDialog.isShowing())
+                                progressDialog.dismiss();
+                        }
+                    });
                 }
 
                 if (canceled) {
@@ -439,7 +452,12 @@ public class NetPlay {
                 }
 
                 if (progressDialog != null && progressDialog.isShowing()) {
-                    progressDialog.dismiss();
+                    mm.runOnUiThread(new Runnable() {
+                        public void run() {
+                            if (progressDialog != null && progressDialog.isShowing())
+                                progressDialog.dismiss();
+                        }
+                    });
                 }
 
                 if (canceled) {

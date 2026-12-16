@@ -286,15 +286,13 @@ public class MainHelper {
             if (fm.exists())
                 return;
 
-            fm.mkdirs();
-            fm.createNewFile();
 
             // Create a ZipInputStream to read the zip file
             BufferedOutputStream dest = null;
             InputStream fis = mm.getResources().openRawResource(R.raw.files);
             ZipInputStream zis = new ZipInputStream(
 
-                    new BufferedInputStream(fis));
+                    new BufferedInputStream(fis, BUFFER_SIZE));
             // Loop over all of the entries in the zip file
 /*
 InputStream is = new InputStream(untrustedFileName);
@@ -322,13 +320,18 @@ while((ZipEntry ze = zis.getNextEntry()) != null) {
                     String destination = zip_dir;
                     String destFN = destination + File.separator + entry.getName();
                     // Write the file to the file system
+                    if (f.getParentFile() != null)
+                        f.getParentFile().mkdirs();
                     FileOutputStream fos = new FileOutputStream(destFN);
                     dest = new BufferedOutputStream(fos, BUFFER_SIZE);
-                    while ((count = zis.read(data, 0, BUFFER_SIZE)) != -1) {
-                        dest.write(data, 0, count);
+                    try {
+                        while ((count = zis.read(data, 0, BUFFER_SIZE)) != -1) {
+                            dest.write(data, 0, count);
+                        }
+                        dest.flush();
+                    } finally {
+                        dest.close();
                     }
-                    dest.flush();
-                    dest.close();
                 } else {
                     File f = new File(zip_dir+ File.separator
                             + entry.getName());
@@ -337,6 +340,9 @@ while((ZipEntry ze = zis.getNextEntry()) != null) {
 
             }
             zis.close();
+
+            fm.getParentFile().mkdirs();
+            fm.createNewFile();
 
             String dir = this.getInstallationDIR();
             if (!dir.endsWith("/")) dir += "/";
@@ -882,8 +888,14 @@ galaxy sde	   --> 2560x1600 16:10
             System.out.println("SAF ROMS dirUri:" + dirUri.getPath());
 
             String romsPath = mm.getSAFHelper().pathFromDocumentUri(uri);
-            if (romsPath == null)
-                romsPath = "/Your_Selected_Folder";
+            if (romsPath == null) {
+                romsPath = mm.getPrefsHelper().getROMsDIR();
+                if (romsPath == null || romsPath.length() == 0) {
+                    String treeId = DocumentsContract.getTreeDocumentId(uri);
+                    int colon = treeId.lastIndexOf(':');
+                    romsPath = colon >= 0 ? treeId.substring(colon + 1) : treeId;
+                }
+            }
 
             mm.getMainHelper().setInstallationDirType(MainHelper.INSTALLATION_DIR_FILES_DIR);
             mm.getPrefsHelper().setROMsDIR(romsPath);
@@ -1151,20 +1163,18 @@ galaxy sde	   --> 2560x1600 16:10
 
     public void restartApp() {
 
-        if (Build.VERSION.SDK_INT < 30) {
-            Intent oldintent = mm.getIntent();
-            // System.out.println("OLD INTENT:"+oldintent.getAction());
-            int flags = oldintent.getFlags();
+        Intent oldintent = mm.getIntent();
+        // System.out.println("OLD INTENT:"+oldintent.getAction());
+        int flags = oldintent.getFlags();
+        flags |= PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 31)
+            flags |= PendingIntent.FLAG_IMMUTABLE;
 
-            if(Build.VERSION.SDK_INT >= 33)//para que no saque error el UI
-               flags |=  PendingIntent.FLAG_IMMUTABLE;//67108864; //FLAG_IMMUTABLE
-
-            PendingIntent intent = PendingIntent.getActivity(mm.getBaseContext(),
-                    0, new Intent(oldintent), flags);
-            AlarmManager manager = (AlarmManager) mm
-                    .getSystemService(Context.ALARM_SERVICE);
-            manager.set(AlarmManager.RTC, System.currentTimeMillis() + 250, intent);
-        }
+        PendingIntent intent = PendingIntent.getActivity(mm.getBaseContext(),
+                0, new Intent(oldintent), flags);
+        AlarmManager manager = (AlarmManager) mm
+                .getSystemService(Context.ALARM_SERVICE);
+        manager.set(AlarmManager.RTC, System.currentTimeMillis() + 250, intent);
         android.os.Process.killProcess(android.os.Process.myPid());
     }
 

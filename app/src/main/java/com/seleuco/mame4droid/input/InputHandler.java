@@ -761,7 +761,7 @@ public class InputHandler implements OnTouchListener, OnKeyListener, IController
             } else {
                 //int id = i;
                 int id = actionPointerId;
-                if (id > touchstates.length)
+                if (id >= touchstates.length)
                     continue;//strange but i have this error on my development console
                 touchstates[id] = true;
                 //newtouches[id] = 0;
