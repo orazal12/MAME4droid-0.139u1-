@@ -52,6 +52,8 @@ import android.annotation.TargetApi;
 import android.content.Context;
 import android.hardware.input.InputManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.SparseIntArray;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -82,6 +84,9 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
     protected int[][] deviceMappings = new int[MAX_KEYS][MAX_DEVICES];
 
     protected static SparseIntArray banDev = new SparseIntArray(50);
+
+    protected InputManager.InputDeviceListener inputDeviceListener = null;
+    private static boolean inputListenerRegistered = false;
 
     protected boolean gf_NVMouseExtensions;
 
@@ -118,9 +123,12 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
         resetAutodetected();
 
         // Auto-detect connected controllers right away, not on first press.
-        // Hot-plugged pads still fall back to detection on first input.
-        for (int j = 0; j < ids.length; j++) {
-            InputDevice dev = InputDevice.getDevice(ids[j]);
+        // Lowest device id first: InputManager assigns ids in the order
+        // devices were registered, so the first-connected pad becomes P1.
+        int[] sortedIds = ids.clone();
+        java.util.Arrays.sort(sortedIds);
+        for (int j = 0; j < sortedIds.length; j++) {
+            InputDevice dev = InputDevice.getDevice(sortedIds[j]);
             if (dev == null)
                 continue;
             if ((dev.getSources() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)) == 0)
@@ -128,6 +136,32 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
             if (Build.VERSION.SDK_INT >= 16 && dev.isVirtual())
                 continue;
             getDevice(dev, true);
+        }
+
+        // Pads plugged in later take the next free player slot, in plug order.
+        if (Build.VERSION.SDK_INT >= 16 && !inputListenerRegistered) {
+            inputDeviceListener = new InputManager.InputDeviceListener() {
+                public void onInputDeviceAdded(int deviceId) {
+                    InputDevice dev = InputDevice.getDevice(deviceId);
+                    if (dev != null && (dev.getSources() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)) != 0 && !dev.isVirtual())
+                        getDevice(dev, true);
+                }
+
+                public void onInputDeviceRemoved(int deviceId) {
+                    for (int i = 0; i < MAX_DEVICES; i++) {
+                        if (deviceIDs[i] == deviceId)
+                            deviceIDs[i] = -1;
+                    }
+                }
+
+                public void onInputDeviceChanged(int deviceId) {
+                }
+            };
+            InputManager inputManager = (InputManager) mm.getSystemService(Context.INPUT_SERVICE);
+            if (inputManager != null) {
+                inputManager.registerInputDeviceListener(inputDeviceListener, new Handler(Looper.getMainLooper()));
+                inputListenerRegistered = true;
+            }
         }
 
         gf_NVMouseExtensions = false;
