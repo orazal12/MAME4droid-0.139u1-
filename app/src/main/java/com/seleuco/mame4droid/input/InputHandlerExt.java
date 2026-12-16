@@ -117,6 +117,19 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
 
         resetAutodetected();
 
+        // Auto-detect connected controllers right away, not on first press.
+        // Hot-plugged pads still fall back to detection on first input.
+        for (int j = 0; j < ids.length; j++) {
+            InputDevice dev = InputDevice.getDevice(ids[j]);
+            if (dev == null)
+                continue;
+            if ((dev.getSources() & (InputDevice.SOURCE_GAMEPAD | InputDevice.SOURCE_JOYSTICK)) == 0)
+                continue;
+            if (Build.VERSION.SDK_INT >= 16 && dev.isVirtual())
+                continue;
+            getDevice(dev, true);
+        }
+
         gf_NVMouseExtensions = false;
         if (mm.getPrefsHelper().isMouseEnabled()) {
             try {
