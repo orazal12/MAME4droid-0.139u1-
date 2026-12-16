@@ -1272,7 +1272,7 @@ public class InputHandlerExt extends InputHandler implements OnGenericMotionList
             System.out.println("Controller detected: " + device.getName());
             deviceIDs[id] = device.getId();
             id++;
-            if (id == 1)
+            if (id == 1 && mm.getInputHandler() == this)
                 mm.getMainHelper().updateMAME4droid();
 
             CharSequence text = "Detected " + desc + " controller as P" + id;
