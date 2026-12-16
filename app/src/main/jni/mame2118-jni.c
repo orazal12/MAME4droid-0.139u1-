@@ -93,10 +93,10 @@ static void load_lib(const char *str)
     char str2[256];
     
     strcpy(str2,str);
-    strcpy(str2+strlen(str),"/libMAME4droid.so");
+    strcpy(str2+strlen(str),"/libMAME2118.so");
 
 //#ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "Attempting to load %s\n", str2);
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "Attempting to load %s\n", str2);
 //#endif
 
     if(libdl!=NULL)
@@ -105,51 +105,51 @@ static void load_lib(const char *str)
     libdl = dlopen(str2, RTLD_NOW);
     if(!libdl)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Unable to load libMAME4droid.so: %s\n", dlerror());
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Unable to load libMAME2118.so: %s\n", dlerror());
         return;
     }
 
     android_main = dlsym(libdl, "android_main");
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","android_main %d\n", android_main!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","android_main %d\n", android_main!=NULL);
 
     setVideoCallbacks = dlsym(libdl, "setVideoCallbacks");
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setVideoCallbacks %d\n", setVideoCallbacks!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setVideoCallbacks %d\n", setVideoCallbacks!=NULL);
 
     setAudioCallbacks = dlsym(libdl, "setAudioCallbacks");    
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setAudioCallbacks %d\n", setAudioCallbacks!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setAudioCallbacks %d\n", setAudioCallbacks!=NULL);
 
     setPadStatus = dlsym(libdl, "setPadStatus");
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setPadStatus %d\n", setPadStatus!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setPadStatus %d\n", setPadStatus!=NULL);
 
     setGlobalPath = dlsym(libdl, "setGlobalPath"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setGlobalPath %d\n", setGlobalPath!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setGlobalPath %d\n", setGlobalPath!=NULL);
 
     setMyValue = dlsym(libdl, "setMyValue"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setMyValue %d\n",setMyValue!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setMyValue %d\n",setMyValue!=NULL);
 
     getMyValue = dlsym(libdl, "getMyValue"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","getMyValue %d\n", getMyValue!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","getMyValue %d\n", getMyValue!=NULL);
 
     setMyValueStr = dlsym(libdl, "setMyValueStr"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setMyValueStr %d\n",setMyValueStr!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setMyValueStr %d\n",setMyValueStr!=NULL);
 
     getMyValueStr = dlsym(libdl, "getMyValueStr"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","getMyValueStr %d\n", getMyValueStr!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","getMyValueStr %d\n", getMyValueStr!=NULL);
 
     setMyAnalogData = dlsym(libdl, "setMyAnalogData"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setMyAnalogData %d\n", setMyAnalogData!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setMyAnalogData %d\n", setMyAnalogData!=NULL);
     
     droid_video_thread = dlsym(libdl, "droid_ios_video_thread"); 
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","droid_ios_video_thread %d\n", droid_video_thread!=NULL);
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","droid_ios_video_thread %d\n", droid_video_thread!=NULL);
 
     netplayInit = dlsym(libdl, "netplayInit"); 
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","netplayInit %d\n", netplayInit!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","netplayInit %d\n", netplayInit!=NULL);
     
     setNetplayCallbacks = dlsym(libdl, "setNetplayCallbacks");
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setNetplayCallbacks %d\n", setNetplayCallbacks!=NULL);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setNetplayCallbacks %d\n", setNetplayCallbacks!=NULL);
 
     setSAFCallbacks = dlsym(libdl, "setSAFCallbacks");
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni","setSAFCallbacks %d\n", setSAFCallbacks!=NULL);
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setSAFCallbacks %d\n", setSAFCallbacks!=NULL);
 }
 
 void myJNI_initVideo(void *buffer, int width, int height, int pitch)
@@ -158,13 +158,13 @@ void myJNI_initVideo(void *buffer, int width, int height, int pitch)
     jobject tmp;
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "initVideo");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "initVideo");
 #endif
     tmp = (*env)->NewDirectByteBuffer(env, buffer, width * height * pitch);
 
     videoBuffer = (jobject)(*env)->NewGlobalRef(env, tmp);
 
-    if(!videoBuffer) __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "yikes, unable to initialize video buffer");
+    if(!videoBuffer) __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "yikes, unable to initialize video buffer");
 
 }
 
@@ -174,7 +174,7 @@ void myJNI_dumpVideo()
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "dumpVideo");
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpVideo");
 #endif
 
    (*env)->CallStaticVoidMethod(env, cEmulator,  android_dumpVideo, videoBuffer);
@@ -186,7 +186,7 @@ void myJNI_changeVideo(int newWidth, int newHeight,int newVisWidth, int newVisHe
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "changeVideo");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "changeVideo");
 #endif
 
     (*env)->CallStaticVoidMethod(env, cEmulator, android_changeVideo, (jint)newWidth,(jint)newHeight,(jint)newVisWidth,(jint)newVisHeight);
@@ -198,7 +198,7 @@ void myJNI_closeAudio()
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "closeAudio");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "closeAudio");
 #endif
 
     (*env)->CallStaticVoidMethod(env, cEmulator, android_closeAudio);
@@ -210,7 +210,7 @@ void myJNI_openAudio(int rate, int stereo)
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "openAudio");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "openAudio");
 #endif
 
 
@@ -224,7 +224,7 @@ void myJNI_dumpAudio(void *buffer, int size)
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "dumpAudio %ld %d",buffer, size);
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpAudio %ld %d",buffer, size);
 #endif
 
     if(jbaAudioBuffer==NULL)
@@ -247,7 +247,7 @@ void myJNI_dumpAudio2(void *buffer, int size)
     (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "dumpAudio %ld %d",buffer, size);
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpAudio %ld %d",buffer, size);
 #endif
 
     if(audioBuffer==NULL)
@@ -272,11 +272,11 @@ void myJNI_netplayWarn(char *msg)
     int attached  = 0;
 
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "netplayWarn");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayWarn");
 #endif
    if(msg!=NULL)
    {
-     __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "netplayWarn %s\n",msg);
+     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayWarn %s\n",msg);
      if(env==NULL)
      {
         attached  = 1;
@@ -300,11 +300,11 @@ int myJNI_safOpenFile(char *pathName,char *mode)
     int attached  = 0;
 
 #ifdef DEBUG
-//    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safOpenFile");
+//    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safOpenFile");
 #endif
     if(pathName!=NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safOpen %s %s\n",pathName,mode);
+        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safOpen %s %s\n",pathName,mode);
         if(env==NULL)
         {
             attached  = 1;
@@ -331,11 +331,11 @@ int myJNI_safReadDir(char *dirName, int reload)
     int attached  = 0;
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safReadDir");
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safReadDir");
 #endif
     if(dirName!=NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safReadDir %s reload %d\n",dirName, reload);
+        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safReadDir %s reload %d\n",dirName, reload);
         if(env==NULL)
         {
             attached  = 1;
@@ -361,11 +361,11 @@ char *myJNI_safGetNextDirEntry(int id)
     int attached  = 0;
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safGetNextDirEntry");
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safGetNextDirEntry");
 #endif
     if(id!=0)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safGetNextDirEntry %d\n",id);
+        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safGetNextDirEntry %d\n",id);
         if(env==NULL)
         {
             attached  = 1;
@@ -400,11 +400,11 @@ void myJNI_safCloseDir(int id)
     int attached  = 0;
 
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safCloseDir");
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safCloseDir");
 #endif
     if(id!=0)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "safCloseDir %d\n",id);
+        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safCloseDir %d\n",id);
         if(env==NULL)
         {
             attached  = 1;
@@ -426,12 +426,12 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     jVM = vm;
 
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "JNI_OnLoad called");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "JNI_OnLoad called");
 #endif
 
     if((*vm)->GetEnv(vm, (void**) &env, JNI_VERSION_1_4) != JNI_OK)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to get the environment using GetEnv()");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to get the environment using GetEnv()");
         return -1;
     }
     
@@ -439,7 +439,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(cEmulator==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find class com.seleuco.mame4droid.Emulator");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find class com.seleuco.mame4droid.Emulator");
         return -1;
     } 
 
@@ -449,7 +449,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     
     if(android_dumpVideo==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method bitblt");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method bitblt");
         return -1;
     }
 
@@ -457,7 +457,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     
     if(android_changeVideo==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method changeVideo");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method changeVideo");
         return -1;
     }
 
@@ -466,7 +466,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_dumpAudio==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method writeAudio");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method writeAudio");
         return -1;
     }
 
@@ -474,7 +474,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_openAudio==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method openAudio");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method openAudio");
         return -1;
     }
 
@@ -482,7 +482,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_closeAudio==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method closeAudio");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method closeAudio");
         return -1;
     }
 
@@ -490,7 +490,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_netplayWarn==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method netplayWarn");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method netplayWarn");
         return -1;
     }
 
@@ -498,7 +498,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_safOpenFile==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method safOpenFile");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safOpenFile");
         return -1;
     }
 
@@ -506,7 +506,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_safReadDir==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method safReadDir");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safReadDir");
         return -1;
     }
 
@@ -514,7 +514,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_safGetNextDirEntry==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method safGetNextDirEntry");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safGetNextDirEntry");
         return -1;
     }
 
@@ -522,7 +522,7 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
     if(android_safCloseDir==NULL)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Failed to find method safCloseDir");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safCloseDir");
         return -1;
     }
 
@@ -539,7 +539,7 @@ void* app_Thread_Start(void* args)
 JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
   (JNIEnv *env, jclass c,  jstring s1, jstring s2)
 {
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni", "init");
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "init");
 
     const char *str1 = (*env)->GetStringUTFChars(env, s1, 0);
 
@@ -547,25 +547,25 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
 
     (*env)->ReleaseStringUTFChars(env, s1, str1);
     
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni","calling setVideoCallbacks");
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni","calling setVideoCallbacks");
     if(setVideoCallbacks!=NULL)
         setVideoCallbacks(&myJNI_initVideo,&myJNI_dumpVideo,&myJNI_changeVideo);   
 
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni","calling setAudioCallbacks");
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni","calling setAudioCallbacks");
     if(setAudioCallbacks!=NULL)
        setAudioCallbacks(&myJNI_openAudio,&myJNI_dumpAudio,&myJNI_closeAudio);
 
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni","calling setNetplayCallbacks");
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni","calling setNetplayCallbacks");
     if(setNetplayCallbacks!=NULL)
         setNetplayCallbacks(&myJNI_netplayWarn);
 
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni","calling setSAFCallbacks");
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni","calling setSAFCallbacks");
     if(setSAFCallbacks!=NULL)
         setSAFCallbacks(&myJNI_safOpenFile,&myJNI_safReadDir,&myJNI_safGetNextDirEntry,&myJNI_safCloseDir);
 
     const char *str2 = (*env)->GetStringUTFChars(env, s2, 0);
 
-    __android_log_print(ANDROID_LOG_INFO, "mame4droid-jni", "path %s",str2);
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "path %s",str2);
 
     setGlobalPath(str2);
 
@@ -573,7 +573,7 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
 
     //int i = pthread_create(&main_tid, NULL, app_Thread_Start, NULL);
 
-    //if(i!=0)__android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Error setting creating pthread %d",i);	
+    //if(i!=0)__android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Error setting creating pthread %d",i);	
     //struct sched_param    param;
     //param.sched_priority = 63;
     //param.sched_priority = 46;
@@ -581,7 +581,7 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
     /*  
     if(pthread_setschedparam(main_tid, SCHED_RR, &param) != 0)
     {
-        __android_log_print(ANDROID_LOG_ERROR, "mame4droid-jni", "Error setting pthread priority");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Error setting pthread priority");
         return;
     }
     */  
@@ -591,14 +591,14 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setPadData
   (JNIEnv *env, jclass c, jint i,  jlong jl)
 {
     //long 	jlong 	signed 64 bits ??? valdria con un jint
-    //__android_log_print(ANDROID_LOG_INFO, "mame4droid-jni", "setPadData");
+    //__android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "setPadData");
 
     unsigned long l = (unsigned long)jl;
 
     if(setPadStatus!=NULL)
        setPadStatus(i,l);
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no setPadStatus!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no setPadStatus!");
 }
 
 JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setAnalogData
@@ -607,20 +607,20 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setAnalogData
     if(setMyAnalogData!=NULL)
        setMyAnalogData(i,v1,v2);
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no setMyAnalogData!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no setMyAnalogData!");
 }
 
 JNIEXPORT jint JNICALL Java_com_seleuco_mame4droid_Emulator_getValue
   (JNIEnv *env, jclass c, jint key, jint i)
 {
 #ifdef DEBUG
-   // __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "getValue %d",key);
+   // __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "getValue %d",key);
 #endif
       if(getMyValue!=NULL)
          return getMyValue(key,i);
       else 
       {
-         __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no getMyValue!");
+         __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no getMyValue!");
          return -1;
       }
 }
@@ -629,19 +629,19 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setValue
   (JNIEnv *env, jclass c, jint key, jint i, jint value)
 {
 #ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "setValue %d,%d=%d",key,i,value);
+    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "setValue %d,%d=%d",key,i,value);
 #endif
     if(setMyValue!=NULL)
       setMyValue(key,i,value);
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no setMyValue!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no setMyValue!");
 }
 
 JNIEXPORT jstring JNICALL Java_com_seleuco_mame4droid_Emulator_getValueStr
   (JNIEnv *env, jclass c, jint key, jint i)
 {
 #ifdef DEBUG
-   // __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "getValueStr %d",key);
+   // __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "getValueStr %d",key);
 #endif
       if(getMyValueStr!=NULL)
       {
@@ -650,7 +650,7 @@ JNIEXPORT jstring JNICALL Java_com_seleuco_mame4droid_Emulator_getValueStr
       }
       else 
       {
-         __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no getMyValueStr!");
+         __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no getMyValueStr!");
          return NULL;
       }
 }
@@ -662,41 +662,41 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setValueStr
     {
        const char *value = (*env)->GetStringUTFChars(env, s1, 0);
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "setValueStr %d,%d=%s",key,i,value);
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "setValueStr %d,%d=%s",key,i,value);
 #endif
        setMyValueStr(key,i,value);
        (*env)->ReleaseStringUTFChars(env, s1, value);
     }
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no setMyValueStr!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no setMyValueStr!");
 }
 
 JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_runT
   (JNIEnv *env, jclass c){
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "runThread");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "runThread");
 #endif
     if(android_main!=NULL)
        android_main(0, NULL);  
     else
-       __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no android main!");
+       __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no android main!");
 }
 
 JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_runVideoT
   (JNIEnv *env, jclass c){
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "runVideoThread");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "runVideoThread");
 #endif
     if(droid_video_thread!=NULL)        
        droid_video_thread();
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no droid_video_thread!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no droid_video_thread!");
 }
 
 JNIEXPORT jint JNICALL Java_com_seleuco_mame4droid_Emulator_netplayInit
   (JNIEnv *env, jclass c, jstring addr, jint port, jint join){
 #ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "mame4droid-jni", "netplayInit");
+    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayInit");
 #endif
     int res = -1;
     if(droid_video_thread!=NULL)    
@@ -709,7 +709,7 @@ JNIEXPORT jint JNICALL Java_com_seleuco_mame4droid_Emulator_netplayInit
            (*env)->ReleaseStringUTFChars(env, addr, str);
     }
     else
-      __android_log_print(ANDROID_LOG_WARN, "mame4droid-jni", "error no netplayInit!");
+      __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no netplayInit!");
     return res;
 }
 

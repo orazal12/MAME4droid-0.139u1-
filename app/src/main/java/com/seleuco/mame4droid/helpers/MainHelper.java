@@ -347,9 +347,9 @@ while((ZipEntry ze = zis.getNextEntry()) != null) {
                             + dir
                             + "' to store save states, cfg files and MAME assets.\n\nNote, copy or move your zipped ROMs under '"
                             + rompath
-                            + "' directory!\n\nMAME4droid 0.139 uses only 0.139 MAME romset.";
+                            + "' directory!\n\nMAME2118 uses only 0.139 MAME romset.";
             if (Build.VERSION.SDK_INT >= 29 && mm.getPrefsHelper().getSAF_Uri()!=null)
-                msg += "\n\nTIP: You can enable a setting to store save states under roms folder, so they will not be deleted when uninstalling MAME4droid. Look at MAME4droid option in settings.";
+                msg += "\n\nTIP: You can enable a setting to store save states under roms folder, so they will not be deleted when uninstalling MAME2118. Look at MAME2118 option in settings.";
             mm.getDialogHelper()
                     .setInfoMsg(msg);
             mm.showDialog(DialogHelper.DIALOG_INFO);
@@ -831,8 +831,8 @@ galaxy sde	   --> 2560x1600 16:10
         if (mm.getMainHelper().isAndroidTV()) {
             mm.getDialogHelper()
                     .setInfoMsg(
-                            "When MAME4droid is first run, it will create a folder structure for you on the internal memory of your Android device. This folder contains all the other folders MAME uses as well as some basic configuration files."
-                                    + "Since MAME4droid does not come with game ROM files, you will need to copy them to the selected or 'Android/data/com.seleuco.mame4droid/files/roms' folder (" +
+                            "When MAME2118 is first run, it will create a folder structure for you on the internal memory of your Android device. This folder contains all the other folders MAME uses as well as some basic configuration files."
+                                    + "Since MAME2118 does not come with game ROM files, you will need to copy them to the selected or 'Android/data/com.seleuco.mame4droid/files/roms' folder (" +
                                     "the one that applies) yourself. These should be properly named, ZIPped MAME v1.39u1 ROMs files with the filenames in all lower case.\n\n Important: You should define or map your Android TV game controller on 'options/settings/input/External controller/define Keys' to avoid this help screen constantly showing if the controller is not auto detected.\n\n"
                                     + "Controls: Buttons A,B,C,D,E,F on the controller map to buttons Button MAME 1 to 6 buttons."
                                     + "Coin button inserts coin/adds credit.START button starts 1P game.START+UP starts 2P game. START+RIGHT starts 3P game. START+DOWN starts 4P game.SELECT+UP inserts 2P credits. SELECT+RIGHT inserts 3P credits. SELECT+DOWN inserts 4P credits."
@@ -851,8 +851,8 @@ galaxy sde	   --> 2560x1600 16:10
 			/*
 			mm.getDialogHelper()
 			.setInfoMsg(
-					"When MAME4droid is first run, it will create a folder structure for you on the internal memory of your Android device. This folder contains all the other folders MAME uses as well as some basic configuration files."
-							+ "Since MAME4droid does not come with game ROM files, you will need to copy them to the '/sdcard/MAME4droid/roms' or 'Android/data/com.seleuco.mame4droid/files/roms' folder (" +
+					"When MAME2118 is first run, it will create a folder structure for you on the internal memory of your Android device. This folder contains all the other folders MAME uses as well as some basic configuration files."
+							+ "Since MAME2118 does not come with game ROM files, you will need to copy them to the '/sdcard/MAME4droid/roms' or 'Android/data/com.seleuco.mame4droid/files/roms' folder (" +
 							"the one that applies) yourself. These should be properly named, ZIPped MAME v1.39u1 ROMs files with the filenames in all lower case.\n\n"
 							+ "Controls: Buttons A,B,C,D,E,F on the controller map to buttons Button MAME 1 to 6 buttons."
 							+ "Coin button inserts coin/adds credit.START button starts 1P game.START+UP starts 2P game. START+RIGHT starts 3P game. START+DOWN starts 4P game.SELECT+UP inserts 2P credits. SELECT+RIGHT inserts 3P credits. SELECT+DOWN inserts 4P credits."

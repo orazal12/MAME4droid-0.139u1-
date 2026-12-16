@@ -11,9 +11,9 @@ android {
         targetSdkVersion 34
         versionCode 61
         versionName '1.16.9'
-        setProperty("archivesBaseName", "MAME4droid 0.139u1-$versionName")
+        setProperty("archivesBaseName", "MAME2118-$versionName")
         ndk {
-            moduleName "mame4droid-jni"
+            moduleName "mame2118-jni"
             abiFilters "armeabi-v7a", "arm64-v8a"
         }
     }

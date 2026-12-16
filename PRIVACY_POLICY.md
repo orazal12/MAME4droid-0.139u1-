@@ -1,8 +1,8 @@
-## MAME4droid (0.139u1): Privacy policy
+## MAME2118 (based on MAME4droid 0.139u1): Privacy policy
 
-Welcome to the MAME4droid (0.139u1) Emulator app for Android!
+Welcome to the MAME2118 Emulator app for Android!
 
-This is an open source Android app developed by Seleuco (D.Valdeita). The source code is available on GitHub; the app is also available on Google Play.
+This is an open source Android app originally developed by Seleuco (D.Valdeita) as MAME4droid. This fork is maintained at https://github.com/orazal12/MAME4droid-0.139u1- ; the original app is also available on Google Play.
 
 As an avid Android user myself, I take privacy very seriously.
 I know how irritating it is when apps collect your data without your knowledge.

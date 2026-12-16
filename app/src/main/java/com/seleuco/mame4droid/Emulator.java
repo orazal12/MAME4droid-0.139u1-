@@ -276,7 +276,7 @@ public class Emulator {
 
     static {
         try {
-            System.loadLibrary("mame4droid-jni");
+            System.loadLibrary("mame2118-jni");
         } catch (java.lang.Error e) {
             e.printStackTrace();
         }
@@ -726,8 +726,8 @@ public class Emulator {
                         final String name = fileName;
                         mm.runOnUiThread(new Runnable() {
                             public void run() {
-                                //Toast.makeText(mm, Html.fromHtml("<background color='#0000FF' ><b>" + "MAME4droid (0.139) " + versionName + ".<br>Launching: " + name + "</b></font>"), Toast.LENGTH_LONG).show();
-                                Toast.makeText(mm, "Launching: " + name + "\nMAME4droid(0.139) " + versionName, Toast.LENGTH_LONG).show();
+                                //Toast.makeText(mm, Html.fromHtml("<background color='#0000FF' ><b>" + "MAME2118 " + versionName + ".<br>Launching: " + name + "</b></font>"), Toast.LENGTH_LONG).show();
+                                Toast.makeText(mm, "Launching: " + name + "\nMAME2118 " + versionName, Toast.LENGTH_LONG).show();
                             }
                         });
                     }

@@ -230,7 +230,7 @@ public class MAME4droid extends Activity {
             // Marshmallow+ hasta android 10 (resto por SAF)
             if (this.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
                 if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
-                    dialogHelper.showMessage("You need to allow read on external storage so MAME4droid can read ROM files!",
+                    dialogHelper.showMessage("You need to allow read on external storage so MAME2118 can read ROM files!",
                             new DialogInterface.OnClickListener() {
                                 @Override
                                 public void onClick(DialogInterface dialog, int which) {

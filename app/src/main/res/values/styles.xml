@@ -12,11 +12,11 @@
 		<item name="android:textColor">@color/white</item>
 	</style>
 
-    <style name="Theme.MAME4droid" parent="android:Theme.Black.NoTitleBar.Fullscreen">
+    <style name="Theme.MAME2118" parent="android:Theme.Black.NoTitleBar.Fullscreen">
             <item name="android:windowBackground">@null</item> 
     </style>
     
-    <style name="Theme.MAME4droid.TitleBar" parent="android:Theme.Black.NoTitleBar.Fullscreen">
+    <style name="Theme.MAME2118.TitleBar" parent="android:Theme.Black.NoTitleBar.Fullscreen">
           <item name="android:windowNoTitle">false</item>
     </style>
     

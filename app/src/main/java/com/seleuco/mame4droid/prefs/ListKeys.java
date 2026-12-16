@@ -137,7 +137,7 @@ public class ListKeys extends ListActivity {
 
 		playerIndex = getIntent().getIntExtra("playerIndex", 0);
 		
-		setTitle("MAME4droid Player "+(playerIndex+1)+" keys"); 
+		setTitle("MAME2118 Player "+(playerIndex+1)+" keys"); 
 		
 		drawListAdapter();
 	}

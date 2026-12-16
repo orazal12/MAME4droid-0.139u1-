@@ -18,8 +18,8 @@ LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
 
 LOCAL_LDLIBS    := -ldl -llog
-LOCAL_MODULE    := mame4droid-jni
-LOCAL_SRC_FILES := mame4droid-jni.c
+LOCAL_MODULE    := mame2118-jni
+LOCAL_SRC_FILES := mame2118-jni.c
 
 include $(BUILD_SHARED_LIBRARY)
 

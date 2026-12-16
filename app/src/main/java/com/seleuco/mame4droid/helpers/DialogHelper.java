@@ -168,7 +168,7 @@ public class DialogHelper {
 
                 message += "Where do you have stored or want to store your ROM files?\n\n" +
                         "By default, an empty internal folder will be used (but you should manually copy your ROMs files there). You can also select a folder with ROMs files from your external storage which will "
-                        + "need to be authorized in the next step so MAME4droid can read the ROMS from it.\n\n" +
+                        + "need to be authorized in the next step so MAME2118 can read the ROMS from it.\n\n" +
                         "Also, if you select an external storage folder, your ROMs files will not be deleted when the app is uninstalled.";
 
                 builder.setMessage(message)
@@ -365,7 +365,7 @@ public class DialogHelper {
                 break;
             case DIALOG_EMU_RESTART:
                 builder.setTitle("Restart needed!")
-                        .setMessage("MAME4droid needs to restart for the changes to take effect.")
+                        .setMessage("MAME2118 needs to restart for the changes to take effect.")
                         .setCancelable(false)
                         .setPositiveButton("Dismiss", new DialogInterface.OnClickListener() {
                             public void onClick(DialogInterface dialog, int id) {

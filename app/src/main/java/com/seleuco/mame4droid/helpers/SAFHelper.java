@@ -251,8 +251,8 @@ public class SAFHelper {
                     @Override
                     public void run() {
                         mm.getDialogHelper().setInfoMsg(
-                                "MAME4droid doesn't have permission to read the roms files on " + mm.getPrefsHelper().getROMsDIR() +
-                                        ".\n\nGive permissions again or select another ROMs folder, both in MAME4droid menu 'Options -> Settings -> General -> Change ROMs path'.");
+                                "MAME2118 doesn't have permission to read the roms files on " + mm.getPrefsHelper().getROMsDIR() +
+                                        ".\n\nGive permissions again or select another ROMs folder, both in MAME2118 menu 'Options -> Settings -> General -> Change ROMs path'.");
                         mm.showDialog(DialogHelper.DIALOG_INFO);
                     }//public void run() {
                 });
