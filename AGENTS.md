@@ -159,8 +159,8 @@ in `MAME4droid_Native` + coordinated changes everywhere):
 - **BUG-002 (fixed on `mame2118`):** on Android 10+ the app showed
   `DIALOG_NEW_MAME` — an upsell dialog sending users to Seleuco's separate
   MAME 0.261 app on Google Play (`market://details?id=com.seleuco.mame4d2024`)
-  instead of starting. Trigger removed for this standalone fork (no Play
-  Store on TV boxes); dialog code left dead in `DialogHelper`.
+  instead of starting. Trigger and dead dialog code removed for this
+  standalone fork (no Play Store on TV boxes).
 - Storage permissions use legacy `WRITE_EXTERNAL_STORAGE` +
   `requestLegacyExternalStorage` (maxSdk 29) with SAF fallback on newer
   Android — revisit when raising targetSdk behaviour.
