@@ -322,6 +322,9 @@ public class DialogHelper {
                 builder.setCancelable(true);
                 builder.setItems(Emulator.isInMAME() ? (id == DIALOG_OPTIONS ? items1 : items3) : (id == DIALOG_OPTIONS ? items2 : items4), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface dialog, int item) {
+                        DialogHelper.savedDialog = DIALOG_NONE;
+                        mm.removeDialog(DIALOG_OPTIONS);
+                        mm.removeDialog(DIALOG_FULLSCREEN);
 
                         if (item == 0 && a == 0) {
                             if (Emulator.isInMenu()) {
@@ -352,10 +355,6 @@ public class DialogHelper {
                             mm.getNetPlay().createDialog();
 
                         }
-
-                        DialogHelper.savedDialog = DIALOG_NONE;
-                        mm.removeDialog(DIALOG_OPTIONS);
-                        mm.removeDialog(DIALOG_FULLSCREEN);
                     }
                 });
                 builder.setOnCancelListener(new DialogInterface.OnCancelListener() {

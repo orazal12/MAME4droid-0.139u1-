@@ -122,6 +122,8 @@ public class EmulatorViewGL extends GLSurfaceView implements IEmuView {
 
     @Override
     public boolean onTrackballEvent(MotionEvent event) {
+        if (mm == null || mm.getInputHandler() == null)
+            return false;
         return mm.getInputHandler().onTrackballEvent(event);
     }
 

@@ -163,6 +163,8 @@ public class GLRenderer implements Renderer {
         gl.glEnable(GL10.GL_BLEND);
 
         emuTextureInit = false;
+        emuTextureId = -1;
+        blendTextureId = -1;
         if (isAltPath)
             blendTextureInit = false;
     }
@@ -194,9 +196,11 @@ public class GLRenderer implements Renderer {
     private void releaseTexture(GL10 gl) {
         if (emuTextureId != -1) {
             gl.glDeleteTextures(1, new int[]{emuTextureId}, 0);
+            emuTextureId = -1;
         }
         if (blendTextureId != -1) {
             gl.glDeleteTextures(1, new int[]{blendTextureId}, 0);
+            blendTextureId = -1;
         }
     }
 
@@ -339,6 +343,8 @@ public class GLRenderer implements Renderer {
                 }
 
                 ((GL11) gl).glTexParameteriv(GL10.GL_TEXTURE_2D, GL11Ext.GL_TEXTURE_CROP_RECT_OES, mCrop, 0);
+
+                blendTextureInit = true;
 
                 final int error = gl.glGetError();
                 if (error != GL10.GL_NO_ERROR) {

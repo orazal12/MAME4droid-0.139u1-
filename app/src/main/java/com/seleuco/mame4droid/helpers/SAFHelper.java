@@ -74,7 +74,7 @@ public class SAFHelper {
         return uri != null;
     }
 
-    public void setURI(String uriStr) {
+    public synchronized void setURI(String uriStr) {
         if (uriStr == null)
             uri = null;
         else
@@ -85,7 +85,7 @@ public class SAFHelper {
         mm = value;
     }
 
-    public String getNextDocumentName() {
+    public synchronized String getNextDocumentName() {
         if (fileNames == null)//safety
         {
             listUriFiles(true);
@@ -99,7 +99,7 @@ public class SAFHelper {
         return name;
     }
 
-    public int openRomUriFd(String pathName, String flags) {
+    public synchronized int openRomUriFd(String pathName, String flags) {
         //System.out.println("openRomUriFd "+pathName+" "+flags);
 
         if (fileIDs == null) {//safety
@@ -147,7 +147,7 @@ public class SAFHelper {
         return -1;
     }
 
-    private String retrieveDirId(String path) {
+    private synchronized String retrieveDirId(String path) {
 
         if (path == null || path.isEmpty())
             return null;
@@ -184,7 +184,7 @@ public class SAFHelper {
         return null;
     }
 
-    public boolean listUriFiles(Boolean reload) {
+    public synchronized boolean listUriFiles(Boolean reload) {
         idxCurName = 0;
 
         if (fileIDs != null && fileNames != null && fileNames.size() != 0 && !reload) return true;

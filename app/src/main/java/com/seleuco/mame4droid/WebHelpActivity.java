@@ -77,7 +77,7 @@ public class WebHelpActivity extends Activity {
         //webSettings.setBuiltInZoomControls(true);
         //lWebView.setWebViewClient(new WebViewClient());
         lWebView.setBackgroundColor(Color.DKGRAY);
-        if(!path.endsWith("/"))
+        if(path != null && !path.endsWith("/"))
         	path+="/";
         
         //lWebView.loadUrl("file:///" +  path +"help/index.htm");
