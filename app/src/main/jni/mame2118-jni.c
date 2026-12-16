@@ -28,6 +28,7 @@
  */
 
 #include <dlfcn.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -87,20 +88,45 @@ static unsigned char audioByteBuffer[882 * 2 * 2 * 10];
 
 static pthread_t main_tid;
 
+/* Returns the JNIEnv for the current thread, or NULL if unavailable.
+   Does not attach detached threads to the VM. */
+static JNIEnv *getEnv(void)
+{
+    JNIEnv *env = NULL;
+    if(jVM != NULL && (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4) != JNI_OK)
+        return NULL;
+    return env;
+}
+
+/* Clears a pending Java exception (if any). Returns 1 if one was cleared. */
+static int clearException(JNIEnv *env, const char *where)
+{
+    if(env != NULL && (*env)->ExceptionCheck(env))
+    {
+        (*env)->ExceptionClear(env);
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Java exception cleared in %s", where);
+        return 1;
+    }
+    return 0;
+}
+
 
 static void load_lib(const char *str)
 {
     char str2[256];
-    
-    strcpy(str2,str);
-    strcpy(str2+strlen(str),"/libMAME2118.so");
+
+    if(libdl!=NULL)
+        return;
+
+    if(str==NULL || snprintf(str2, sizeof str2, "%s/libMAME2118.so", str) >= (int)sizeof str2)
+    {
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Invalid library path");
+        return;
+    }
 
 //#ifdef DEBUG
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "Attempting to load %s\n", str2);
 //#endif
-
-    if(libdl!=NULL)
-        return;
 
     libdl = dlopen(str2, RTLD_NOW);
     if(!libdl)
@@ -150,274 +176,293 @@ static void load_lib(const char *str)
 
     setSAFCallbacks = dlsym(libdl, "setSAFCallbacks");
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni","setSAFCallbacks %d\n", setSAFCallbacks!=NULL);
+
+    if(android_main==NULL || setVideoCallbacks==NULL || setAudioCallbacks==NULL || setGlobalPath==NULL)
+    {
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Missing essential symbols in libMAME2118.so, refusing to load core");
+        dlclose(libdl);
+        libdl = NULL;
+        android_main = NULL; setVideoCallbacks = NULL; setAudioCallbacks = NULL; setGlobalPath = NULL;
+        setPadStatus = NULL; setMyValue = NULL; getMyValue = NULL; setMyValueStr = NULL;
+        getMyValueStr = NULL; setMyAnalogData = NULL; droid_video_thread = NULL;
+        netplayInit = NULL; setNetplayCallbacks = NULL; setSAFCallbacks = NULL;
+    }
 }
 
 void myJNI_initVideo(void *buffer, int width, int height, int pitch)
 {
-    JNIEnv *env;
+    JNIEnv *env = getEnv();
     jobject tmp;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    int64_t size;
 #ifdef DEBUG
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "initVideo");
 #endif
-    tmp = (*env)->NewDirectByteBuffer(env, buffer, width * height * pitch);
-
+    if(env==NULL || buffer==NULL || width<=0 || height<=0 || pitch<=0 || width>16384 || height>16384 || pitch>65536)
+    {
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "initVideo: invalid env/buffer/dimensions");
+        return;
+    }
+    size = (int64_t)width * height * pitch;
+    tmp = (*env)->NewDirectByteBuffer(env, buffer, size);
+    if(tmp==NULL)
+    {
+        clearException(env, "initVideo NewDirectByteBuffer");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "yikes, unable to initialize video buffer");
+        videoBuffer = NULL;
+        return;
+    }
+    if(videoBuffer!=NULL)
+        (*env)->DeleteGlobalRef(env, videoBuffer);
     videoBuffer = (jobject)(*env)->NewGlobalRef(env, tmp);
-
-    if(!videoBuffer) __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "yikes, unable to initialize video buffer");
-
+    (*env)->DeleteLocalRef(env, tmp);
+    if(!videoBuffer)
+    {
+        clearException(env, "initVideo NewGlobalRef");
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "yikes, unable to initialize video buffer");
+    }
 }
 
 void myJNI_dumpVideo()
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpVideo");
-#endif
-
+    JNIEnv *env = getEnv();
+    if(env==NULL || videoBuffer==NULL)
+        return;
    (*env)->CallStaticVoidMethod(env, cEmulator,  android_dumpVideo, videoBuffer);
+   clearException(env, "dumpVideo");
 }
 
 void myJNI_changeVideo(int newWidth, int newHeight,int newVisWidth, int newVisHeight)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "changeVideo");
-#endif
-
+    JNIEnv *env = getEnv();
+    if(env==NULL)
+        return;
     (*env)->CallStaticVoidMethod(env, cEmulator, android_changeVideo, (jint)newWidth,(jint)newHeight,(jint)newVisWidth,(jint)newVisHeight);
+    clearException(env, "changeVideo");
 }
 
 void myJNI_closeAudio()
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "closeAudio");
-#endif
-
+    JNIEnv *env = getEnv();
+    if(env==NULL)
+        return;
     (*env)->CallStaticVoidMethod(env, cEmulator, android_closeAudio);
+    clearException(env, "closeAudio");
 }
 
 void myJNI_openAudio(int rate, int stereo)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "openAudio");
-#endif
-
-
+    JNIEnv *env = getEnv();
+    if(env==NULL)
+        return;
     (*env)->CallStaticVoidMethod(env, cEmulator, android_openAudio, (jint)rate,(jboolean)stereo);
+    clearException(env, "openAudio");
 }
 
 void myJNI_dumpAudio(void *buffer, int size)
 {
-    JNIEnv *env;
+    JNIEnv *env = getEnv();
     jobject tmp;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpAudio %ld %d",buffer, size);
-#endif
+    if(env==NULL || buffer==NULL || size<0 || size>882*2*2*10)
+    {
+        if(env!=NULL)
+            __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "dumpAudio: invalid env/buffer/size %d", size);
+        return;
+    }
 
     if(jbaAudioBuffer==NULL)
     {
-        jbaAudioBuffer=(*env)->NewByteArray(env, 882*2*2*10);
-        tmp = jbaAudioBuffer;
-        jbaAudioBuffer=(jbyteArray)(*env)->NewGlobalRef(env, jbaAudioBuffer);
+        jbyteArray global;
+        tmp = (*env)->NewByteArray(env, 882*2*2*10);
+        if(tmp==NULL)
+        {
+            clearException(env, "dumpAudio NewByteArray");
+            return;
+        }
+        global = (jbyteArray)(*env)->NewGlobalRef(env, tmp);
         (*env)->DeleteLocalRef(env, tmp);
-    }    
+        if(global==NULL)
+        {
+            clearException(env, "dumpAudio NewGlobalRef");
+            return;
+        }
+        jbaAudioBuffer = global;
+    }
 
     (*env)->SetByteArrayRegion(env, jbaAudioBuffer, 0, size, (jbyte *)buffer);
-   
+    if(clearException(env, "dumpAudio SetByteArrayRegion"))
+        return;
+
     (*env)->CallStaticVoidMethod(env, cEmulator, android_dumpAudio,jbaAudioBuffer,(jint)size);
+    clearException(env, "dumpAudio");
 }
 
-void myJNI_dumpAudio2(void *buffer, int size)
-{
-    JNIEnv *env;
-    jobject tmp;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
-
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "dumpAudio %ld %d",buffer, size);
-#endif
-
-    if(audioBuffer==NULL)
-    {
-       tmp = (*env)->NewDirectByteBuffer(env, audioByteBuffer, 882*2*2*10);
-       audioBuffer = (jobject)(*env)->NewGlobalRef(env, tmp);
-    }
-    
-    memcpy(audioByteBuffer, buffer, (size_t) size);
-
-    (*env)->CallStaticVoidMethod(env, cEmulator, android_dumpAudio, audioBuffer,(jint)size);
-
-}
 /*
 The global/local distinction affects both lifetime and scope. A global is usable from any thread, using that thread’s JNIEnv*, and is valid until an explicit call to DeleteGlobalRef(). A local is only usable from the thread it was originally handed to, and is valid until either an explicit call to DeleteLocalRef() or, more commonly, until you return from your native method. When a native method returns, all local references are automatically deleted.
 */
 
 void myJNI_netplayWarn(char *msg)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    JNIEnv *env = getEnv();
     int attached  = 0;
 
 #ifdef DEBUG
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayWarn");
 #endif
-   if(msg!=NULL)
-   {
-     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayWarn %s\n",msg);
-     if(env==NULL)
-     {
-        attached  = 1;
-        (*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL);
-     }
+    if(msg!=NULL)
+    {
+        __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayWarn %s\n",msg);
+        if(env==NULL)
+        {
+            attached  = 1;
+            if((*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL)!=JNI_OK || env==NULL)
+                return;
+        }
 
-     jstring jstrBuf = (*env)->NewStringUTF(env, msg);
-     (*env)->CallStaticVoidMethod(env, cEmulator, android_netplayWarn, jstrBuf);
+        {
+            jstring jstrBuf = (*env)->NewStringUTF(env, msg);
+            if(jstrBuf!=NULL)
+            {
+                (*env)->CallStaticVoidMethod(env, cEmulator, android_netplayWarn, jstrBuf);
+                (*env)->DeleteLocalRef(env, jstrBuf);
+            }
+            clearException(env, "netplayWarn");
+        }
 
-     if(attached)
-        (*jVM)->DetachCurrentThread(jVM);
-
-   }
-   //(*env)->DeleteLocalRef(env, jstrBuf);
+        if(attached)
+            (*jVM)->DetachCurrentThread(jVM);
+    }
 }
 
 int myJNI_safOpenFile(char *pathName,char *mode)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    JNIEnv *env = getEnv();
     int attached  = 0;
+    jint ret = -1;
+    jstring jstrBuf1 = NULL;
+    jstring jstrBuf2 = NULL;
 
-#ifdef DEBUG
-//    __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safOpenFile");
-#endif
-    if(pathName!=NULL)
+    if(pathName==NULL || mode==NULL)
+        return -1;
+
+    if(env==NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safOpen %s %s\n",pathName,mode);
-        if(env==NULL)
-        {
-            attached  = 1;
-            (*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL);
-        }
-
-        jstring jstrBuf1 = (*env)->NewStringUTF(env, pathName);
-        jstring jstrBuf2 = (*env)->NewStringUTF(env, mode);
-        jint ret =(*env)->CallStaticIntMethod(env, cEmulator, android_safOpenFile, jstrBuf1,jstrBuf2);
-
-        if(attached)
-            (*jVM)->DetachCurrentThread(jVM);
-
-        return ret;
+        attached  = 1;
+        if((*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL)!=JNI_OK || env==NULL)
+            return -1;
     }
-    return -1;
-    //(*env)->DeleteLocalRef(env, jstrBuf);
+
+    jstrBuf1 = (*env)->NewStringUTF(env, pathName);
+    jstrBuf2 = (*env)->NewStringUTF(env, mode);
+    if(jstrBuf1!=NULL && jstrBuf2!=NULL)
+        ret =(*env)->CallStaticIntMethod(env, cEmulator, android_safOpenFile, jstrBuf1,jstrBuf2);
+    if(jstrBuf1!=NULL)
+        (*env)->DeleteLocalRef(env, jstrBuf1);
+    if(jstrBuf2!=NULL)
+        (*env)->DeleteLocalRef(env, jstrBuf2);
+    if(clearException(env, "safOpenFile"))
+        ret = -1;
+
+    if(attached)
+        (*jVM)->DetachCurrentThread(jVM);
+
+    return ret;
 }
 
 int myJNI_safReadDir(char *dirName, int reload)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    JNIEnv *env = getEnv();
     int attached  = 0;
+    jint ret = 0;
+    jstring jstrBuf = NULL;
 
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safReadDir");
-#endif
-    if(dirName!=NULL)
+    if(dirName==NULL)
+        return 0;
+
+    if(env==NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safReadDir %s reload %d\n",dirName, reload);
-        if(env==NULL)
-        {
-            attached  = 1;
-            (*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL);
-        }
-
-        jstring jstrBuf = (*env)->NewStringUTF(env, dirName);
-        jint ret =(*env)->CallStaticIntMethod(env, cEmulator, android_safReadDir, jstrBuf, reload);
-
-        if(attached)
-            (*jVM)->DetachCurrentThread(jVM);
-
-        return ret;
+        attached  = 1;
+        if((*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL)!=JNI_OK || env==NULL)
+            return 0;
     }
-    return 0;
-    //(*env)->DeleteLocalRef(env, jstrBuf);
+
+    jstrBuf = (*env)->NewStringUTF(env, dirName);
+    if(jstrBuf!=NULL)
+        ret =(*env)->CallStaticIntMethod(env, cEmulator, android_safReadDir, jstrBuf, reload);
+    if(jstrBuf!=NULL)
+        (*env)->DeleteLocalRef(env, jstrBuf);
+    if(clearException(env, "safReadDir"))
+        ret = 0;
+
+    if(attached)
+        (*jVM)->DetachCurrentThread(jVM);
+
+    return ret;
 }
 
 char *myJNI_safGetNextDirEntry(int id)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    JNIEnv *env = getEnv();
     int attached  = 0;
+    char *str = NULL;
+    jstring ret = NULL;
+    int exc;
 
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safGetNextDirEntry");
-#endif
-    if(id!=0)
+    if(id==0)
+        return NULL;
+
+    if(env==NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safGetNextDirEntry %d\n",id);
-        if(env==NULL)
+        attached  = 1;
+        if((*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL)!=JNI_OK || env==NULL)
+            return NULL;
+    }
+
+    ret =(*env)->CallStaticObjectMethod(env, cEmulator, android_safGetNextDirEntry, id);
+    exc = clearException(env, "safGetNextDirEntry");
+
+    if(ret!=NULL && !exc)
+    {
+        char *tmp = (char *) (*env)->GetStringUTFChars(env, ret, 0);
+        if(tmp!=NULL)
         {
-            attached  = 1;
-            (*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL);
-        }
-
-        jstring ret =(*env)->CallStaticObjectMethod(env, cEmulator, android_safGetNextDirEntry, id);
-
-        char *str = NULL;
-
-        if(ret!=NULL)
-        {
-            char *tmp = (char *) (*env)->GetStringUTFChars(env, ret, 0);
             str = (char*)malloc(strlen(tmp)+1);
-            strcpy(str,tmp);
+            if(str!=NULL)
+                strcpy(str,tmp);
             (*env)->ReleaseStringUTFChars(env, ret, tmp);
         }
-
-        if(attached)
-            (*jVM)->DetachCurrentThread(jVM);
-
-        return str;
+        else
+            clearException(env, "safGetNextDirEntry GetStringUTFChars");
     }
-    return NULL;
-    //(*env)->DeleteLocalRef(env, jstrBuf);
+
+    if(ret!=NULL)
+        (*env)->DeleteLocalRef(env, ret);
+
+    if(attached)
+        (*jVM)->DetachCurrentThread(jVM);
+
+    return str;
 }
 
 void myJNI_safCloseDir(int id)
 {
-    JNIEnv *env;
-    (*jVM)->GetEnv(jVM, (void**) &env, JNI_VERSION_1_4);
+    JNIEnv *env = getEnv();
     int attached  = 0;
 
-#ifdef DEBUG
-    //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safCloseDir");
-#endif
-    if(id!=0)
+    if(id==0)
+        return;
+
+    if(env==NULL)
     {
-        //__android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "safCloseDir %d\n",id);
-        if(env==NULL)
-        {
-            attached  = 1;
-            (*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL);
-        }
-
-        (*env)->CallStaticVoidMethod(env, cEmulator, android_safCloseDir, id);
-
-        if(attached)
-            (*jVM)->DetachCurrentThread(jVM);
+        attached  = 1;
+        if((*jVM)->AttachCurrentThread(jVM,(void *) &env, NULL)!=JNI_OK || env==NULL)
+            return;
     }
 
-    //(*env)->DeleteLocalRef(env, jstrBuf);
+    (*env)->CallStaticVoidMethod(env, cEmulator, android_safCloseDir, id);
+    clearException(env, "safCloseDir");
+
+    if(attached)
+        (*jVM)->DetachCurrentThread(jVM);
 }
 
 int JNI_OnLoad(JavaVM* vm, void* reserved)
@@ -440,16 +485,29 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(cEmulator==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find class com.seleuco.mame4droid.Emulator");
+        clearException(env, "FindClass Emulator");
         return -1;
     } 
 
-    cEmulator = (jclass) (*env)->NewGlobalRef(env,cEmulator );
+    {
+        jclass localRef = cEmulator;
+        cEmulator = (jclass) (*env)->NewGlobalRef(env, localRef);
+        (*env)->DeleteLocalRef(env, localRef);
+        if(cEmulator==NULL)
+        {
+            clearException(env, "NewGlobalRef Emulator");
+            __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to create global ref to Emulator class");
+            return -1;
+        }
+    }
 
     android_dumpVideo = (*env)->GetStaticMethodID(env,cEmulator,"bitblt","(Ljava/nio/ByteBuffer;)V");
     
     if(android_dumpVideo==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method bitblt");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -458,6 +516,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_changeVideo==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method changeVideo");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -467,6 +527,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_dumpAudio==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method writeAudio");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -475,6 +537,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_openAudio==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method openAudio");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -483,6 +547,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_closeAudio==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method closeAudio");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -491,6 +557,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_netplayWarn==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method netplayWarn");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -499,6 +567,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_safOpenFile==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safOpenFile");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -507,6 +577,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_safReadDir==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safReadDir");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -515,6 +587,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_safGetNextDirEntry==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safGetNextDirEntry");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -523,6 +597,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
     if(android_safCloseDir==NULL)
     {
         __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Failed to find method safCloseDir");
+        clearException(env, "GetStaticMethodID");
+        if(cEmulator!=NULL) { (*env)->DeleteGlobalRef(env, cEmulator); cEmulator = NULL; }
         return -1;
     }
 
@@ -532,7 +608,8 @@ int JNI_OnLoad(JavaVM* vm, void* reserved)
 
 void* app_Thread_Start(void* args)
 {
-    android_main(0, NULL); 
+    if(android_main!=NULL)
+        android_main(0, NULL);
     return NULL;
 }
 
@@ -541,11 +618,19 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
 {
     __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "init");
 
-    const char *str1 = (*env)->GetStringUTFChars(env, s1, 0);
+    const char *str1 = (s1!=NULL) ? (*env)->GetStringUTFChars(env, s1, 0) : NULL;
 
-    load_lib(str1);
+    if(str1!=NULL)
+        load_lib(str1);
 
-    (*env)->ReleaseStringUTFChars(env, s1, str1);
+    if(str1!=NULL)
+        (*env)->ReleaseStringUTFChars(env, s1, str1);
+
+    if(libdl==NULL)
+    {
+        __android_log_print(ANDROID_LOG_ERROR, "MAME2118-jni", "Core library not loaded, init aborted");
+        return;
+    }
     
     __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni","calling setVideoCallbacks");
     if(setVideoCallbacks!=NULL)
@@ -563,13 +648,15 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_init
     if(setSAFCallbacks!=NULL)
         setSAFCallbacks(&myJNI_safOpenFile,&myJNI_safReadDir,&myJNI_safGetNextDirEntry,&myJNI_safCloseDir);
 
-    const char *str2 = (*env)->GetStringUTFChars(env, s2, 0);
+    const char *str2 = (s2!=NULL) ? (*env)->GetStringUTFChars(env, s2, 0) : NULL;
 
-    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "path %s",str2);
+    __android_log_print(ANDROID_LOG_INFO, "MAME2118-jni", "path %s", str2!=NULL?str2:"(null)");
 
-    setGlobalPath(str2);
+    if(setGlobalPath!=NULL && str2!=NULL)
+        setGlobalPath(str2);
 
-    (*env)->ReleaseStringUTFChars(env, s2, str2);
+    if(str2!=NULL)
+        (*env)->ReleaseStringUTFChars(env, s2, str2);
 
     //int i = pthread_create(&main_tid, NULL, app_Thread_Start, NULL);
 
@@ -646,6 +733,7 @@ JNIEXPORT jstring JNICALL Java_com_seleuco_mame4droid_Emulator_getValueStr
       if(getMyValueStr!=NULL)
       {
          const char * r =  getMyValueStr(key,i);
+         if(r==NULL) return NULL;
          return (*env)->NewStringUTF(env,r);
       }
       else 
@@ -660,12 +748,15 @@ JNIEXPORT void JNICALL Java_com_seleuco_mame4droid_Emulator_setValueStr
 {
     if(setMyValueStr!=NULL)
     {
-       const char *value = (*env)->GetStringUTFChars(env, s1, 0);
+       const char *value = (s1!=NULL) ? (*env)->GetStringUTFChars(env, s1, 0) : NULL;
+       if(value!=NULL)
+       {
 #ifdef DEBUG
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "setValueStr %d,%d=%s",key,i,value);
 #endif
-       setMyValueStr(key,i,value);
-       (*env)->ReleaseStringUTFChars(env, s1, value);
+          setMyValueStr(key,i,value);
+          (*env)->ReleaseStringUTFChars(env, s1, value);
+       }
     }
     else
       __android_log_print(ANDROID_LOG_WARN, "MAME2118-jni", "error no setMyValueStr!");
@@ -699,11 +790,16 @@ JNIEXPORT jint JNICALL Java_com_seleuco_mame4droid_Emulator_netplayInit
     __android_log_print(ANDROID_LOG_DEBUG, "MAME2118-jni", "netplayInit");
 #endif
     int res = -1;
-    if(droid_video_thread!=NULL)    
-    {     
+    if(netplayInit!=NULL)
+    {
         const char *str = NULL;
         if(addr!=NULL)
            str = (*env)->GetStringUTFChars(env, addr, 0);
+        if(addr!=NULL && str==NULL)
+        {
+            clearException(env, "netplayInit GetStringUTFChars");
+            return -1;
+        }
         res = netplayInit(str,port,join);
         if(addr!=NULL)
            (*env)->ReleaseStringUTFChars(env, addr, str);
