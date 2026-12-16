@@ -11,6 +11,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.preference.PreferenceManager;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -86,13 +87,42 @@ public class RomListActivity extends Activity {
             }
         });
 
+        // Counter like the native menu: "Game: 1/20", follows D-pad selection.
+        listView.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                subtitle.setText("Game: " + (position + 1) + "/" + romFiles.size());
+            }
+
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        // Left/Right jump a full page (handy with thousands of ROMs).
+        listView.setOnKeyListener(new View.OnKeyListener() {
+            public boolean onKey(View v, int keyCode, KeyEvent event) {
+                if (event.getAction() != KeyEvent.ACTION_DOWN)
+                    return false;
+                int step = Math.max(1, listView.getChildCount());
+                int pos = listView.getSelectedItemPosition();
+                if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                    listView.setSelection(Math.max(0, pos - step));
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                    listView.setSelection(Math.min(romFiles.size() - 1, pos + step));
+                    return true;
+                }
+                return false;
+            }
+        });
+
         if (romFiles.isEmpty()) {
             listView.setVisibility(View.GONE);
             emptyText.setVisibility(View.VISIBLE);
             subtitle.setText("No games found");
             emptyText.setText("No games found.\nCopy your zipped ROMs to:\n" + primaryRomsDir().getAbsolutePath());
         } else {
-            subtitle.setText(romFiles.size() + " games");
+            subtitle.setText("Game: 1/" + romFiles.size());
             listView.setSelection(0);
             listView.post(new Runnable() {
                 public void run() {
