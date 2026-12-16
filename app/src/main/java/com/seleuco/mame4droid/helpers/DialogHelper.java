@@ -451,6 +451,10 @@ public class DialogHelper {
     }
 
     public void showMessage(String message, DialogInterface.OnClickListener okListener) {
+        if (mm == null || mm.isFinishing())
+            return;
+        if (android.os.Build.VERSION.SDK_INT >= 17 && mm.isDestroyed())
+            return;
         new AlertDialog.Builder(mm)
                 .setMessage(message)
                 .setCancelable(false)

@@ -22,10 +22,19 @@
       -->
     </style>
     
-    <style name="Theme.MAME2118.TitleBar" parent="android:Theme.Material.NoActionBar.Fullscreen">
-     
+    <style name="Theme.MAME2118.TitleBar" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowNoTitle">false</item>
-         
+        <item name="android:windowBackground">@color/tv_bg</item>
+        <item name="android:colorAccent">@color/tv_accent</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:statusBarColor">@color/tv_bg</item>
+        <item name="android:navigationBarColor">@color/tv_bg</item>
+    </style>
+
+    <style name="Theme.MAME2118.Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@color/tv_bg</item>
+        <item name="android:colorAccent">@color/tv_accent</item>
+        <item name="android:textColorPrimary">@color/white</item>
     </style>
     
 </resources>

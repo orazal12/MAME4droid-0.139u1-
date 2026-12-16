@@ -117,6 +117,11 @@ public class KeySelect extends Activity {
                     return false;
                 if (emulatorInputIndex != 13 && keyCode == KeyEvent.KEYCODE_MENU)
                     return false;
+                // Let D-pad navigate to the Cancel/Clear buttons on TV
+                // instead of capturing the direction as the mapped key.
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                        || keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
+                    return false;
 
                 //setResult(RESULT_OK, new Intent().putExtra("androidKeyCode", keyCode));
 

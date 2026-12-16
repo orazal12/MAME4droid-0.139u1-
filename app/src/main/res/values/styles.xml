@@ -19,5 +19,8 @@
     <style name="Theme.MAME2118.TitleBar" parent="android:Theme.Black.NoTitleBar.Fullscreen">
           <item name="android:windowNoTitle">false</item>
     </style>
+
+    <style name="Theme.MAME2118.Dialog" parent="android:Theme.Dialog">
+    </style>
     
 </resources>
