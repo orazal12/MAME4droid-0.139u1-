@@ -49,7 +49,7 @@ Launcher (MAME4droid activity, leanback-capable)
 
 **Load-bearing identifiers:** the prebuilt core `.so` calls back into the
 Java class `com.seleuco.mame4droid.Emulator` and the shim registers
-`Java_com_seleuco_mame4droid_Emulator_*` methods. Renaming the Java
+`Java_com_seleuco_mame4droid_Emulator_*` methods. Rebranding the Java
 package/class therefore requires rebuilding the core in
 `MAME4droid_Native` with matching names — see Branding status, phase 2.
 
@@ -63,11 +63,19 @@ Requirements (from `app/build.gradle` + wrapper):
 - AGP 8.1.1, Gradle **8.0** wrapper (`gradle/wrapper/`)
 - **JDK 17** to run Gradle 8.0 / AGP 8.1.1
 
-Current dev machine state (2026-12-16): JDK 21 and JDK 25 installed (both
-too new for the Gradle 8.0 wrapper — see BUG-001), no Android SDK found at
-the standard locations (`ANDROID_HOME` unset). Install JDK 17 + SDK +
-NDK 21.3, create `local.properties` with `sdk.dir=...` (not committed),
-then:
+Current dev machine state (2026-12-16): JDK 21 (`JAVA_HOME`) and JDK 25
+installed (both too new for the Gradle 8.0 wrapper — see BUG-001), no
+Android SDK found at the standard locations (`ANDROID_HOME` unset).
+Install JDK 17, set `JAVA_HOME` to it, then install SDK components
+(build-tools is not pinned in `build.gradle`; `34.0.0` matching
+compileSdk 34 is the safe bet):
+
+```
+sdkmanager --licenses
+sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;21.3.6528147"
+```
+
+Then create `local.properties` with `sdk.dir=...` (not committed), then:
 
 ```
 .\gradlew.bat assembleDebug        # Windows
@@ -142,8 +150,12 @@ in `MAME4droid_Native` + coordinated changes everywhere):
 ## Known issues / bug list
 
 - **BUG-001 (build blocker):** Gradle 8.0 wrapper cannot run on JDK 21/25
-  present on the dev machine. Fix: install JDK 17, or upgrade wrapper to
-  Gradle 8.5+ compatible with newer JDKs (test the full build after).
+  present on the dev machine (`JAVA_HOME` = JDK 21). Fix: install JDK 17,
+  or upgrade wrapper to Gradle 8.5+ compatible with newer JDKs (test the
+  full build after).
+- No `signingConfig` is defined, so release builds are **unsigned** until
+  a keystore is configured. `archivesBaseName` is deprecated in AGP 8 —
+  verify actual APK output filenames on the first successful build.
 - **BUG-002 (fixed on `mame2118`):** on Android 10+ the app showed
   `DIALOG_NEW_MAME` — an upsell dialog sending users to Seleuco's separate
   MAME 0.261 app on Google Play (`market://details?id=com.seleuco.mame4d2024`)

@@ -210,10 +210,7 @@ public class MAME4droid extends Activity {
                 if (res == false) {
                     this.getPrefsHelper().setInstallationDIR(this.getPrefsHelper().getOldInstallationDIR());//revert
                 } else {
-                    if(Build.VERSION.SDK_INT >= 29 && !prefsHelper.getDontBotherMe())
-                    {
-                        showDialog(DialogHelper.DIALOG_NEW_MAME);
-                    } else  runMAME4droid();//MAIN ENTRY POINT
+                    runMAME4droid();//MAIN ENTRY POINT (MAME2118: no Play Store upsell dialog)
                 }
             }
             if (Objects.equals(getIntent().getAction(), Intent.ACTION_VIEW)) {
