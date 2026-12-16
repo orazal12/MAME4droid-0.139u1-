@@ -412,7 +412,7 @@
 			android:defaultValue="False" /> 	    					
 	    <!--			    	    
 	    <CheckBoxPreference android:key="PREF_GLOBAL_SUSPEND_NOTIFICATION"
-			android:title="Notification icon" android:summary="Enable it to show a notification icon when MAME4droid is suspended"
+			android:title="Notification icon" android:summary="Enable it to show a notification icon when MAME2118 is suspended"
 			android:defaultValue="false" />
 	    -->
 		<!-- <ListPreference
