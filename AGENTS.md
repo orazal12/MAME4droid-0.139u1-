@@ -153,17 +153,26 @@ in `MAME4droid_Native` + coordinated changes everywhere):
   present on the dev machine (`JAVA_HOME` = JDK 21). Fix: install JDK 17,
   or upgrade wrapper to Gradle 8.5+ compatible with newer JDKs (test the
   full build after).
-- No `signingConfig` is defined, so release builds are **unsigned** until
-  a keystore is configured. `archivesBaseName` is deprecated in AGP 8 —
+- Release signing is wired to `MAME2118_KEYSTORE_FILE` /
+  `MAME2118_KEYSTORE_PASSWORD` / `MAME2118_KEY_ALIAS` /
+  `MAME2118_KEY_PASSWORD` env vars; without them release builds remain
+  **unsigned** (use one permanent keystore — switching keys forces a
+  reinstall on the box). `archivesBaseName` is deprecated in AGP 8 —
   verify actual APK output filenames on the first successful build.
 - **BUG-002 (fixed on `mame2118`):** on Android 10+ the app showed
   `DIALOG_NEW_MAME` — an upsell dialog sending users to Seleuco's separate
   MAME 0.261 app on Google Play (`market://details?id=com.seleuco.mame4d2024`)
   instead of starting. Trigger and dead dialog code removed for this
   standalone fork (no Play Store on TV boxes).
-- Storage permissions use legacy `WRITE_EXTERNAL_STORAGE` +
-  `requestLegacyExternalStorage` (maxSdk 29) with SAF fallback on newer
-  Android — revisit when raising targetSdk behaviour.
+- Storage permissions: legacy `READ` (maxSdk 32) / `WRITE` (maxSdk 28)
+  declarations + SAF fallback on newer Android; the runtime permission is
+  only requested on API 23–28, and a picker-less API 30+ TV falls back to
+  the media folder instead of exiting. Revisit when raising targetSdk
+  behaviour.
+- Deferred (need build/device verification): Gradle/AGP upgrade for JDK 21
+  (JDK 17 path documented under Build), GL crop-update caching, alt-GL
+  texture allocation, SAF `Hashtable` → `HashMap`, background-thread
+  `files.zip` extraction, armeabi-only TV product flavor.
 - Help pages contain historical MAME4droid-era notes; `res/raw/files.zip`
   internals are upstream data files (branding inside is upstream's).
 - `PRIVACY_POLICY.md` contact/signature is still the original author's —
